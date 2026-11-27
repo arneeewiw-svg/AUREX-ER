@@ -577,14 +577,15 @@
               Enter 12-Digit UTR Number <span class="text-rose-400">*</span>
             </label>
             <p class="text-xs text-slate-400 mt-0.5">
-              Payment receipt se 12-digit UTR reference number darj karein.
+              Payment receipt se 12-digit UTR reference number darj karein (12 ankh anivarya hain).
             </p>
           </div>
           <input
             type="text"
             id="utrInput"
-            maxlength="18"
-            placeholder="e.g. 433198274510"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="12-digit UTR number (e.g. 433198274510)"
             class="vault-input w-full px-4 py-3.5 rounded-xl text-sm font-bold tracking-widest tabular-nums text-emerald-300"
           />
           <p id="errUtr" class="text-xs text-rose-400 font-semibold hidden"></p>
@@ -1369,6 +1370,7 @@
   updated_at timestamptz not null default now()
 );
 alter table public.aurex_protocol enable row level security;
+drop policy if exists "Allow public read write aurex_protocol" on public.aurex_protocol;
 create policy "Allow public read write aurex_protocol"
 on public.aurex_protocol for all using (true) with check (true);</pre>
       </div>
@@ -1578,7 +1580,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           if (state.loggedInUserId && !state.users.some((u) => u.id === state.loggedInUserId)) {
             state.loggedInUserId = null;
             state.currentView = 'auth';
-            state.authTab = 'signin';
+            state.authTab = 'register';
           }
 
           saveState(state, false);
@@ -1694,6 +1696,10 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           return {
             ...createInitialState(),
             ...parsed,
+            loggedInUserId: null,
+            currentView: 'auth',
+            authTab: 'register',
+            pendingRegistration: null,
             communityBaseTimestamp: Number(parsed.communityBaseTimestamp) || Date.now(),
             adminSettings: {
               ...createInitialState().adminSettings,
@@ -2631,6 +2637,16 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         document.getElementById('adminModal').classList.add('hidden');
       }
 
+      function isMobileAlreadyRegistered(mobileClean) {
+        return state.users.some((u) => String(u.mobile || '').trim() === String(mobileClean || '').trim());
+      }
+
+      function isUtrAlreadyRegistered(utrClean) {
+        const target = String(utrClean || '').trim();
+        if (!target) return false;
+        return state.users.some((u) => String(u.utrNumber || '').trim() === target);
+      }
+
       function bindEvents() {
         document.getElementById('closeToastBtn').addEventListener('click', () => {
           document.getElementById('toastContainer').classList.add('hidden');
@@ -2645,6 +2661,22 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           inp.type = hidden ? 'text' : 'password';
           e.target.textContent = hidden ? 'Hide' : 'Show';
         });
+
+        // UTR input: allow only digits and maximum 12 characters
+        const utrInputEl = document.getElementById('utrInput');
+        if (utrInputEl) {
+          utrInputEl.addEventListener('input', () => {
+            const digitsOnly = utrInputEl.value.replace(/\D/g, '').slice(0, 12);
+            if (utrInputEl.value !== digitsOnly) {
+              utrInputEl.value = digitsOnly;
+            }
+            const errUtr = document.getElementById('errUtr');
+            if (errUtr) {
+              errUtr.classList.add('hidden');
+              errUtr.textContent = '';
+            }
+          });
+        }
 
         document.querySelectorAll('.amt-chip').forEach((chip) => {
           chip.addEventListener('click', (ev) => {
@@ -2780,8 +2812,12 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         });
 
         // Registration Form Submit
-        document.getElementById('registerForm').addEventListener('submit', (e) => {
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
           e.preventDefault();
+          if (supabaseClient) {
+            await pullStateFromSupabase(false);
+          }
+
           const name = document.getElementById('regName').value.trim();
           const mobileClean = document.getElementById('regMobile').value.replace(/\D/g, '');
           const password = document.getElementById('regPassword').value.trim();
@@ -2811,8 +2847,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             errM.textContent = 'Please enter a valid 10-digit mobile number.';
             errM.classList.remove('hidden');
             errorMessages.push('Valid 10-digit Mobile Number is required.');
-          } else if (state.users.some((u) => u.mobile === mobileClean)) {
-            errM.textContent = 'This mobile number is already registered. Please Sign In.';
+          } else if (isMobileAlreadyRegistered(mobileClean)) {
+            errM.textContent = 'Ye mobile number pehle se register hai. Same number se register nahi ho sakta.';
             errM.classList.remove('hidden');
             errorMessages.push('Mobile number already registered.');
           }
@@ -2865,15 +2901,32 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           showToast(`Sample 12-digit UTR ${utr} filled.`, 'info');
         });
 
-        // UTR Submit -> Creates User & syncs to Supabase
+        // UTR Submit -> Validates 12 digits, prevents duplicate mobile & duplicate UTR, creates User & syncs to Supabase
         document.getElementById('utrForm').addEventListener('submit', async (e) => {
           e.preventDefault();
-          const utr = document.getElementById('utrInput').value.trim();
+          if (supabaseClient) {
+            await pullStateFromSupabase(false);
+          }
+
+          const utrDigits = document.getElementById('utrInput').value.replace(/\D/g, '');
           const errUtr = document.getElementById('errUtr');
           errUtr.classList.add('hidden');
+          errUtr.textContent = '';
 
-          if (!/^\d{12}$/.test(utr) && utr.length < 8) {
-            errUtr.textContent = 'Please enter a valid 12-digit UTR number.';
+          if (utrDigits.length < 12) {
+            errUtr.textContent = `UTR number 12 ankh ka hona chahiye (abhi ${utrDigits.length}/12 ankh hain).`;
+            errUtr.classList.remove('hidden');
+            return;
+          }
+
+          if (!/^\d{12}$/.test(utrDigits)) {
+            errUtr.textContent = 'UTR number sirf 12 digits ka hona chahiye.';
+            errUtr.classList.remove('hidden');
+            return;
+          }
+
+          if (isUtrAlreadyRegistered(utrDigits)) {
+            errUtr.textContent = 'Ye UTR number pehle se use ho chuka hai. Same UTR number se register nahi ho sakta.';
             errUtr.classList.remove('hidden');
             return;
           }
@@ -2881,6 +2934,12 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           const pending = state.pendingRegistration;
           if (!pending) {
             setView('auth');
+            return;
+          }
+
+          if (isMobileAlreadyRegistered(pending.mobile)) {
+            errUtr.textContent = 'Ye mobile number pehle se register hai. Same mobile number se register nahi ho sakta.';
+            errUtr.classList.remove('hidden');
             return;
           }
 
@@ -2906,7 +2965,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             inviteCode: generateInviteCode(pending.mobile),
             usedInviteCode: pending.inviteCode || '',
             referrerId: referrer ? referrer.id : null,
-            utrNumber: utr,
+            utrNumber: utrDigits,
             paidAmount: pending.amount,
             depositAmount: pending.amount,
             bonusAmount: 0,
