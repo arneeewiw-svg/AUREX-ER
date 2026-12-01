@@ -577,15 +577,14 @@
               Enter 12-Digit UTR Number <span class="text-rose-400">*</span>
             </label>
             <p class="text-xs text-slate-400 mt-0.5">
-              Payment receipt se 12-digit UTR reference number darj karein (12 ankh anivarya hain).
+              Payment receipt se 12-digit UTR reference number darj karein.
             </p>
           </div>
           <input
             type="text"
             id="utrInput"
-            inputmode="numeric"
-            maxlength="12"
-            placeholder="12-digit UTR number (e.g. 433198274510)"
+            maxlength="18"
+            placeholder="e.g. 433198274510"
             class="vault-input w-full px-4 py-3.5 rounded-xl text-sm font-bold tracking-widest tabular-nums text-emerald-300"
           />
           <p id="errUtr" class="text-xs text-rose-400 font-semibold hidden"></p>
@@ -1315,18 +1314,18 @@
             <input
               type="url"
               id="sbProjectUrlInput"
-              placeholder="https://ydtunnamitppdkuzbkln.supabase.co"
+              placeholder="https://xxxx.supabase.co"
               class="vault-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-emerald-200"
             />
           </div>
           <div>
             <label for="sbAnonKeyInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Supabase API / Anon Key
+              Supabase Anon Key
             </label>
             <input
               type="password"
               id="sbAnonKeyInput"
-              placeholder="sb_publishable_..."
+              placeholder="eyJhbGciOi..."
               class="vault-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-amber-200"
             />
           </div>
@@ -1370,7 +1369,6 @@
   updated_at timestamptz not null default now()
 );
 alter table public.aurex_protocol enable row level security;
-drop policy if exists "Allow public read write aurex_protocol" on public.aurex_protocol;
 create policy "Allow public read write aurex_protocol"
 on public.aurex_protocol for all using (true) with check (true);</pre>
       </div>
@@ -1394,31 +1392,23 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
       const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
       const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 
-      function normalizeSupabaseUrl(rawUrl) {
-        const trimmed = String(rawUrl || '').trim();
-        if (!trimmed) return SUPABASE_URL;
-        if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-          return trimmed.replace(/\/+$/, '');
-        }
-        return `https://${trimmed}.supabase.co`;
-      }
-
       function loadSupabaseCredentials() {
         try {
           const raw = localStorage.getItem(SB_CONFIG_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            return {
-              url: normalizeSupabaseUrl(parsed.url || SUPABASE_URL),
-              anonKey: String(parsed.anonKey || SUPABASE_ANON_KEY || '').trim()
-            };
+            const savedUrl = String(parsed.url || '').trim();
+            const savedKey = String(parsed.anonKey || '').trim();
+            if (savedUrl && savedKey) {
+              return { url: savedUrl, anonKey: savedKey };
+            }
           }
         } catch (err) {
           console.warn('Supabase config read error:', err);
         }
         return {
-          url: SUPABASE_URL,
-          anonKey: SUPABASE_ANON_KEY
+          url: String(SUPABASE_URL || '').trim(),
+          anonKey: String(SUPABASE_ANON_KEY || '').trim()
         };
       }
 
@@ -1427,7 +1417,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           localStorage.setItem(
             SB_CONFIG_KEY,
             JSON.stringify({
-              url: normalizeSupabaseUrl(url),
+              url: String(url || '').trim(),
               anonKey: String(anonKey || '').trim()
             })
           );
@@ -1460,6 +1450,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
         try {
           supabaseClient = window.supabase.createClient(creds.url, creds.anonKey);
+          updateSupabaseBadge('Supabase Ready', 'emerald');
           subscribeToSupabaseRealtime();
           return supabaseClient;
         } catch (err) {
@@ -1540,7 +1531,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           supabaseConnected = false;
           updateSupabaseBadge('Sync Retry Pending', 'rose');
           if (showSuccessToast) {
-            showToast('Supabase sync failed. Run the aurex_protocol SQL in Supabase SQL Editor.', 'error');
+            showToast('Supabase sync failed. Check URL, API Key & table SQL.', 'error');
           }
           return false;
         }
@@ -1580,7 +1571,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           if (state.loggedInUserId && !state.users.some((u) => u.id === state.loggedInUserId)) {
             state.loggedInUserId = null;
             state.currentView = 'auth';
-            state.authTab = 'register';
+            state.authTab = 'signin';
           }
 
           saveState(state, false);
@@ -1625,7 +1616,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           supabaseConnected = false;
           updateSupabaseBadge('Table / Key Error', 'rose');
           if (showToastOnResult) {
-            showToast('Could not access aurex_protocol table. Run the table SQL in Supabase.', 'error');
+            showToast('Could not connect to aurex_protocol table. Run SQL & verify keys.', 'error');
           }
           return false;
         }
@@ -1696,10 +1687,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           return {
             ...createInitialState(),
             ...parsed,
-            loggedInUserId: null,
-            currentView: 'auth',
-            authTab: 'register',
-            pendingRegistration: null,
             communityBaseTimestamp: Number(parsed.communityBaseTimestamp) || Date.now(),
             adminSettings: {
               ...createInitialState().adminSettings,
@@ -2588,6 +2575,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           updateSupabaseBadge('Local Cache Only', 'amber');
         } else if (supabaseConnected) {
           updateSupabaseBadge('Supabase Connected', 'emerald');
+        } else {
+          updateSupabaseBadge('Supabase Ready', 'emerald');
         }
       }
 
@@ -2637,16 +2626,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         document.getElementById('adminModal').classList.add('hidden');
       }
 
-      function isMobileAlreadyRegistered(mobileClean) {
-        return state.users.some((u) => String(u.mobile || '').trim() === String(mobileClean || '').trim());
-      }
-
-      function isUtrAlreadyRegistered(utrClean) {
-        const target = String(utrClean || '').trim();
-        if (!target) return false;
-        return state.users.some((u) => String(u.utrNumber || '').trim() === target);
-      }
-
       function bindEvents() {
         document.getElementById('closeToastBtn').addEventListener('click', () => {
           document.getElementById('toastContainer').classList.add('hidden');
@@ -2661,22 +2640,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           inp.type = hidden ? 'text' : 'password';
           e.target.textContent = hidden ? 'Hide' : 'Show';
         });
-
-        // UTR input: allow only digits and maximum 12 characters
-        const utrInputEl = document.getElementById('utrInput');
-        if (utrInputEl) {
-          utrInputEl.addEventListener('input', () => {
-            const digitsOnly = utrInputEl.value.replace(/\D/g, '').slice(0, 12);
-            if (utrInputEl.value !== digitsOnly) {
-              utrInputEl.value = digitsOnly;
-            }
-            const errUtr = document.getElementById('errUtr');
-            if (errUtr) {
-              errUtr.classList.add('hidden');
-              errUtr.textContent = '';
-            }
-          });
-        }
 
         document.querySelectorAll('.amt-chip').forEach((chip) => {
           chip.addEventListener('click', (ev) => {
@@ -2731,6 +2694,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           setView('account');
         });
 
+        // Pencil icon to unlock editing saved bank details
         document.getElementById('editBankPencilBtn').addEventListener('click', () => {
           isBankFormLocked = false;
           renderWalletView();
@@ -2812,12 +2776,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         });
 
         // Registration Form Submit
-        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          if (supabaseClient) {
-            await pullStateFromSupabase(false);
-          }
-
           const name = document.getElementById('regName').value.trim();
           const mobileClean = document.getElementById('regMobile').value.replace(/\D/g, '');
           const password = document.getElementById('regPassword').value.trim();
@@ -2847,8 +2807,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             errM.textContent = 'Please enter a valid 10-digit mobile number.';
             errM.classList.remove('hidden');
             errorMessages.push('Valid 10-digit Mobile Number is required.');
-          } else if (isMobileAlreadyRegistered(mobileClean)) {
-            errM.textContent = 'Ye mobile number pehle se register hai. Same number se register nahi ho sakta.';
+          } else if (state.users.some((u) => u.mobile === mobileClean)) {
+            errM.textContent = 'This mobile number is already registered. Please Sign In.';
             errM.classList.remove('hidden');
             errorMessages.push('Mobile number already registered.');
           }
@@ -2901,32 +2861,15 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           showToast(`Sample 12-digit UTR ${utr} filled.`, 'info');
         });
 
-        // UTR Submit -> Validates 12 digits, prevents duplicate mobile & duplicate UTR, creates User & syncs to Supabase
-        document.getElementById('utrForm').addEventListener('submit', async (e) => {
+        // UTR Submit -> Creates User & credits referrer ₹100 bonus + 10% deposit in ER coins -> Redirects to Sign In
+        document.getElementById('utrForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          if (supabaseClient) {
-            await pullStateFromSupabase(false);
-          }
-
-          const utrDigits = document.getElementById('utrInput').value.replace(/\D/g, '');
+          const utr = document.getElementById('utrInput').value.trim();
           const errUtr = document.getElementById('errUtr');
           errUtr.classList.add('hidden');
-          errUtr.textContent = '';
 
-          if (utrDigits.length < 12) {
-            errUtr.textContent = `UTR number 12 ankh ka hona chahiye (abhi ${utrDigits.length}/12 ankh hain).`;
-            errUtr.classList.remove('hidden');
-            return;
-          }
-
-          if (!/^\d{12}$/.test(utrDigits)) {
-            errUtr.textContent = 'UTR number sirf 12 digits ka hona chahiye.';
-            errUtr.classList.remove('hidden');
-            return;
-          }
-
-          if (isUtrAlreadyRegistered(utrDigits)) {
-            errUtr.textContent = 'Ye UTR number pehle se use ho chuka hai. Same UTR number se register nahi ho sakta.';
+          if (!/^\d{12}$/.test(utr) && utr.length < 8) {
+            errUtr.textContent = 'Please enter a valid 12-digit UTR number.';
             errUtr.classList.remove('hidden');
             return;
           }
@@ -2934,12 +2877,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           const pending = state.pendingRegistration;
           if (!pending) {
             setView('auth');
-            return;
-          }
-
-          if (isMobileAlreadyRegistered(pending.mobile)) {
-            errUtr.textContent = 'Ye mobile number pehle se register hai. Same mobile number se register nahi ho sakta.';
-            errUtr.classList.remove('hidden');
             return;
           }
 
@@ -2965,7 +2902,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             inviteCode: generateInviteCode(pending.mobile),
             usedInviteCode: pending.inviteCode || '',
             referrerId: referrer ? referrer.id : null,
-            utrNumber: utrDigits,
+            utrNumber: utr,
             paidAmount: pending.amount,
             depositAmount: pending.amount,
             bonusAmount: 0,
@@ -2989,8 +2926,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           state.users.unshift(newUser);
           state.pendingRegistration = null;
           document.getElementById('utrInput').value = '';
-          saveState(state, false);
-          await pushStateToSupabase(state, false);
+          saveState();
 
           document.getElementById('loginId').value = newUser.mobile;
           document.getElementById('loginPassword').value = '';
@@ -3033,7 +2969,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           if (user) copyToClipboard(user.inviteCode, 'Invite code copied');
         });
 
-        // Coin Exchange
+        // Coin Exchange: converts all current ER Coins (1 coin = ₹5) into Wallet Balance & sets ER Coin to 0
         document.getElementById('coinExchangeBtn').addEventListener('click', () => {
           const user = getLoggedInUser();
           if (!user) return;
@@ -3057,7 +2993,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           );
         });
 
-        // Save Bank Details
+        // Save Bank Details Permanently & Lock with Edit Pencil
         document.getElementById('bankDetailsForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const user = getLoggedInUser();
@@ -3105,7 +3041,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           showToast('Bank details saved!', 'success');
         });
 
-        // Withdrawal Form
+        // Withdrawal Form (Must be strictly > ₹200 using saved Bank Details)
         document.getElementById('withdrawalForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const user = getLoggedInUser();
