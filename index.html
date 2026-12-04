@@ -76,13 +76,17 @@
       box-shadow: 0 10px 26px -6px rgba(217, 161, 59, 0.45);
       transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .btn-gold:hover {
+    .btn-gold:hover:not(:disabled) {
       filter: brightness(1.07);
       transform: translateY(-1px);
       box-shadow: 0 14px 32px -6px rgba(230, 194, 122, 0.58);
     }
-    .btn-gold:active {
+    .btn-gold:active:not(:disabled) {
       transform: translateY(0) scale(0.99);
+    }
+    .btn-gold:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     /* Dark Sleek Input Styling */
@@ -212,7 +216,7 @@
   <!-- MAIN CONTENT -->
   <main class="flex-1 flex flex-col justify-center max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
     <!-- =======================================================================
-         VIEW 1: CLEAN AUTH ENTRY SCREEN (ONLY REGISTER & SIGN IN)
+         VIEW 1: AUTH ENTRY SCREEN (REGISTER & LOGIN)
          ======================================================================= -->
     <section id="view-auth" class="app-view w-full max-w-md mx-auto">
       <div class="flex flex-col items-center text-center mb-6">
@@ -263,7 +267,7 @@
       </div>
 
       <div class="vault-card rounded-3xl p-5 sm:p-7 relative overflow-hidden">
-        <!-- Segmented Tab Switcher: Register | Sign In -->
+        <!-- Segmented Tab Switcher: Register | Login -->
         <div class="grid grid-cols-2 gap-1.5 bg-slate-950/90 p-1.5 rounded-2xl border border-slate-800/90 mb-6">
           <button
             type="button"
@@ -274,10 +278,10 @@
           </button>
           <button
             type="button"
-            id="tabSignInBtn"
+            id="tabLoginBtn"
             class="py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-400 hover:text-amber-300"
           >
-            Sign In
+            Login
           </button>
         </div>
 
@@ -342,15 +346,21 @@
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <label for="regInvite" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
-                    Invite Code <span class="text-[11px] font-normal normal-case text-slate-400">(Optional)</span>
+                    Invite Code <span class="text-[11px] font-normal normal-case text-slate-400">(Numeric Only • Optional)</span>
                   </label>
+                  <span id="autoInviteAppliedBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                    Auto-filled from Link
+                  </span>
                 </div>
                 <input
                   type="text"
                   id="regInvite"
-                  placeholder="Enter invite code (or leave blank)"
-                  class="vault-input w-full px-4 py-3.5 rounded-xl uppercase text-sm font-bold tracking-widest text-amber-300 placeholder-slate-500"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="Enter numeric invite code (e.g. 482910)"
+                  class="vault-input w-full px-4 py-3.5 rounded-xl text-sm font-bold tracking-widest tabular-nums text-amber-300 placeholder-slate-500"
                 />
+                <p id="errInvite" class="text-xs text-rose-400 font-semibold mt-1 hidden"></p>
               </div>
 
               <div>
@@ -411,28 +421,12 @@
                 Proceed to Payment →
               </button>
             </div>
-
-            <div id="reg-step-payment" class="hidden space-y-4">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">GPay / QR Payment</span>
-                <button
-                  type="button"
-                  id="backToRegDetailsBtn"
-                  class="text-xs font-bold text-amber-300 hover:underline cursor-pointer"
-                >
-                  ← Edit Details
-                </button>
-              </div>
-              <p class="text-xs text-slate-400">
-                Complete payment in the payment screen and enter your 12-digit UTR number to finish registration.
-              </p>
-            </div>
           </form>
         </div>
 
-        <!-- SIGN IN FORM PANEL -->
-        <div id="authSignInPanel" class="hidden">
-          <form id="signinForm" class="space-y-4" novalidate>
+        <!-- LOGIN FORM PANEL -->
+        <div id="authLoginPanel" class="hidden">
+          <form id="loginForm" class="space-y-4" novalidate>
             <div>
               <label for="loginId" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
                 Mobile Number
@@ -463,13 +457,13 @@
               />
             </div>
 
-            <p id="errSignin" class="text-xs text-rose-400 font-semibold hidden"></p>
+            <p id="errLogin" class="text-xs text-amber-300 font-bold hidden rounded-xl bg-amber-400/10 border border-amber-400/30 px-3.5 py-2.5"></p>
 
             <button
               type="submit"
               class="btn-gold w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer"
             >
-              Sign In →
+              Login →
             </button>
           </form>
         </div>
@@ -477,25 +471,25 @@
     </section>
 
     <!-- =======================================================================
-         VIEW 2: GOOGLE PAY, ILLUMINATED QR & 12-DIGIT UTR GATEWAY
+         VIEW 2: GOOGLE PAY, PHONEPE, PAYTM, SINGLE QR & UTR WHATSAPP VERIFICATION
          ======================================================================= -->
     <section id="view-payment" class="app-view hidden w-full max-w-2xl mx-auto">
       <div class="vault-card rounded-3xl p-5 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
           <div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-2">
+            <span id="paymentModePill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-2">
               Encrypted UPI Payment
             </span>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Pay via Google Pay or QR
+            <h2 id="paymentPageTitle" class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Pay via GPay, PhonePe, Paytm or QR
             </h2>
-            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Complete payment to the configured UPI / QR and submit your 12-digit UTR number.
+            <p id="paymentPageSubtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Tap Google Pay, PhonePe, or Paytm to pay, then enter your 12-digit UTR and tap WhatsApp Verification.
             </p>
           </div>
           <button
             type="button"
-            id="backToAuthBtn"
+            id="backFromPaymentBtn"
             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer"
           >
             ← Back
@@ -504,7 +498,7 @@
 
         <div class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-4 sm:p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div class="text-[11px] text-slate-400 uppercase tracking-wider font-bold">Payable Deposit</div>
+            <div id="paySummaryLabel" class="text-[11px] text-slate-400 uppercase tracking-wider font-bold">Payable Deposit</div>
             <div id="paySummaryAmount" class="font-display text-3xl sm:text-4xl font-bold gold-gradient-text tabular-nums mt-0.5">
               ₹1,000
             </div>
@@ -527,72 +521,102 @@
               <div id="qrCodeContainer" class="w-full h-full flex items-center justify-center"></div>
             </div>
             <span id="qrModeBadge" class="mt-3 text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-              Dynamic UPI QR
+              Single Payment QR
             </span>
           </div>
 
-          <div class="space-y-4">
-            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
-              <div>
-                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">UPI ID / Number</div>
-                <div class="flex items-center justify-between gap-2 mt-1">
-                  <code id="displayUpiId" class="text-xs sm:text-sm font-bold text-amber-300 bg-amber-400/10 border border-amber-400/25 px-3 py-1.5 rounded-xl break-all">
-                    aurex.vault@okicici
-                  </code>
-                  <button
-                    type="button"
-                    id="copyUpiBtn"
-                    class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-400/20 border border-slate-700 text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer"
-                  >
-                    Copy
-                  </button>
-                </div>
+          <div class="space-y-3.5">
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active UPI ID</span>
+                <span id="selectedPayAppBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                  Google Pay (GPay)
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <code id="displayUpiId" class="text-xs sm:text-sm font-bold text-amber-300 bg-amber-400/10 border border-amber-400/25 px-3 py-1.5 rounded-xl break-all">
+                  aurex.vault@okicici
+                </code>
+                <button
+                  type="button"
+                  id="copyUpiBtn"
+                  class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-400/20 border border-slate-700 text-xs font-bold text-slate-200 hover:text-amber-300 transition cursor-pointer"
+                >
+                  Copy
+                </button>
               </div>
             </div>
 
-            <a
-              id="gpayDeepLink"
-              href="#"
-              class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all"
-            >
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.7 13.7c-.6.6-1.4.9-2.3.9-1.8 0-3.2-1.4-3.2-3.2 0-1.8 1.4-3.2 3.2-3.2.9 0 1.7.3 2.3.9l-.9.9c-.4-.4-.9-.6-1.4-.6-1.1 0-2 .9-2 2s.9 2 2 2c.6 0 1.1-.2 1.5-.6l.8.9zm2.3-.2h-1.2V9.8h1.2v5.7zm-.6-6.6c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
-              </svg>
-              <span>Pay via Google Pay (GPay)</span>
-            </a>
+            <!-- DIRECT APP LAUNCH BUTTONS: GPAY, PHONEPE, PAYTM -->
+            <div class="space-y-2.5">
+              <a
+                id="gpayDeepLink"
+                href="#"
+                data-pay-app="gpay"
+                class="pay-app-btn w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer ring-2 ring-amber-300"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.7 13.7c-.6.6-1.4.9-2.3.9-1.8 0-3.2-1.4-3.2-3.2 0-1.8 1.4-3.2 3.2-3.2.9 0 1.7.3 2.3.9l-.9.9c-.4-.4-.9-.6-1.4-.6-1.1 0-2 .9-2 2s.9 2 2 2c.6 0 1.1-.2 1.5-.6l.8.9zm2.3-.2h-1.2V9.8h1.2v5.7zm-.6-6.6c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
+                </svg>
+                <span>Pay with Google Pay (GPay)</span>
+              </a>
 
-            <button
-              type="button"
-              id="quickPaidSimBtn"
-              class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 transition cursor-pointer"
-            >
-              ⚡ Generate Sample 12-Digit UTR
-            </button>
+              <a
+                id="phonepeDeepLink"
+                href="#"
+                data-pay-app="phonepe"
+                class="pay-app-btn w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-violet-600 hover:brightness-110 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.4 13.6h-2v2.4H9.6v-2.4H8v-1.7h1.6v-2.1H8V10h1.6V7.5h3.7c1.9 0 3.2 1.1 3.2 2.8 0 1.6-1.2 2.7-3.1 2.7h-1.8v.9h1.8v1.7zm-.2-4.2c.9 0 1.4-.4 1.4-1.1s-.5-1.1-1.4-1.1h-1.8v2.2h1.8z"/>
+                </svg>
+                <span>Pay with PhonePe</span>
+              </a>
+
+              <a
+                id="paytmDeepLink"
+                href="#"
+                data-pay-app="paytm"
+                class="pay-app-btn w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 hover:brightness-110 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm2 4v4h1.6v-1.2h1.1c1 0 1.7-.6 1.7-1.4S9.7 10 8.7 10H6zm1.6 1.1h.9c.3 0 .5.2.5.4s-.2.4-.5.4h-.9v-.8zm4.4-1.1v4h1.5v-2.2l1.2 2.2h1.3l1.2-2.2V14H19v-4h-1.5l-1.4 2.4L14.7 10H12z"/>
+                </svg>
+                <span>Pay with Paytm</span>
+              </a>
+            </div>
+
+            <div class="rounded-xl bg-amber-400/10 border border-amber-400/25 px-3.5 py-2.5 text-[11px] text-amber-200 leading-relaxed">
+              <strong>WhatsApp Verification:</strong> Enter your 12-digit UTR number below and tap <strong>WhatsApp Verification</strong> to send your details to Admin on WhatsApp.
+            </div>
           </div>
         </div>
 
-        <form id="utrForm" class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-4 sm:p-5 space-y-3.5" novalidate>
+        <form id="utrForm" class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-4 sm:p-5 space-y-4" novalidate>
           <div>
             <label for="utrInput" class="block text-xs font-bold uppercase tracking-wider text-amber-300">
               Enter 12-Digit UTR Number <span class="text-rose-400">*</span>
             </label>
             <p class="text-xs text-slate-400 mt-0.5">
-              Payment receipt se 12-digit UTR reference number darj karein.
+              Enter the exact 12-digit UTR reference number from your payment receipt.
             </p>
+            <input
+              type="text"
+              id="utrInput"
+              inputmode="numeric"
+              maxlength="12"
+              placeholder="e.g. 433198274510"
+              class="vault-input w-full px-4 py-3.5 rounded-xl text-sm font-bold tracking-widest tabular-nums text-emerald-300 mt-2"
+            />
+            <p id="errUtr" class="text-xs text-rose-400 font-semibold mt-1 hidden"></p>
           </div>
-          <input
-            type="text"
-            id="utrInput"
-            maxlength="18"
-            placeholder="e.g. 433198274510"
-            class="vault-input w-full px-4 py-3.5 rounded-xl text-sm font-bold tracking-widest tabular-nums text-emerald-300"
-          />
-          <p id="errUtr" class="text-xs text-rose-400 font-semibold hidden"></p>
+
           <button
             type="submit"
-            class="btn-gold w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer"
+            id="utrSubmitBtn"
+            class="btn-gold w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2"
           >
-            Submit UTR &amp; Continue to Sign In ✓
+            <span>WhatsApp Verification</span>
           </button>
         </form>
       </div>
@@ -633,7 +657,7 @@
             <div class="rounded-2xl bg-slate-950/90 border border-amber-400/30 px-4 py-2.5">
               <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">My Invite Code</div>
               <div class="flex items-center gap-2.5 mt-0.5">
-                <span id="accMyInviteCode" class="font-display text-base font-bold text-amber-300 tracking-widest">AUREX100</span>
+                <span id="accMyInviteCode" class="font-display text-base font-bold text-amber-300 tracking-widest tabular-nums">482910</span>
                 <button
                   type="button"
                   id="copyInviteBtn"
@@ -649,27 +673,46 @@
               id="logoutBtn"
               class="px-4 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
             >
-              Sign Out
+              Logout
             </button>
           </div>
         </div>
 
         <!-- TOP BALANCE BOXES: YOUR DEPOSIT, YOUR BONUS, ER COIN -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <!-- BOX 1: YOUR DEPOSIT -->
+          <!-- BOX 1: YOUR DEPOSIT (WITH ADD BUTTON & 10-DAY COOLDOWN / PROCESSING STATUS) -->
           <div class="vault-card-emerald rounded-3xl p-6 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30">
                   Your Deposit
                 </span>
-                <span class="text-xs font-bold text-emerald-400">Verified</span>
+                <button
+                  type="button"
+                  id="openPlusDepositBtn"
+                  class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs shadow transition cursor-pointer flex items-center gap-1"
+                >
+                  <span>+ Add</span>
+                </button>
               </div>
 
               <div id="accDepositAmount" class="font-display text-3xl sm:text-4xl font-bold text-emerald-400 mt-5 tabular-nums">
                 ₹1,000
               </div>
               <p class="text-xs text-slate-400 mt-1">Principal deposited balance</p>
+
+              <!-- Plus Deposit Processing / 10-Day Cooldown Info Banner -->
+              <div id="plusDepositStatusBox" class="hidden mt-3.5 rounded-2xl bg-slate-950/90 border border-amber-400/30 p-3 text-xs space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="plusDepositStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35">
+                    Processing
+                  </span>
+                  <span id="plusDepositPendingAmt" class="font-bold text-amber-300 tabular-nums">+₹0</span>
+                </div>
+                <div id="plusDepositCooldownText" class="text-[11px] text-slate-300 leading-snug tabular-nums">
+                  Next Plus Deposit available in 10d 0h
+                </div>
+              </div>
             </div>
 
             <div class="mt-6 pt-4 border-t border-emerald-500/20 text-xs flex items-center justify-between text-slate-300">
@@ -692,16 +735,16 @@
                 ₹0
               </div>
               <p id="accReferralCountText" class="text-xs text-slate-400 mt-1">
-                0 users joined via your invite code
+                0 level-qualifying users joined via your invite code
               </p>
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-xs text-slate-400">
-              Earn <span class="text-amber-300 font-bold">₹100</span> bonus for each friend who registers using your invite code.
+              Earn <span class="text-amber-300 font-bold">₹100</span> bonus on verified invites (&ge;50% deposit adds +1 level user).
             </div>
           </div>
 
-          <!-- BOX 3: ER COIN (0 INITIALLY, UPDATES AFTER 24H BY LEVEL % OF DEPOSIT) -->
+          <!-- BOX 3: ER COIN -->
           <div id="erCoinBoxCard" class="vault-card-gold rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden">
             <div class="absolute -right-12 -top-12 w-36 h-36 rounded-full bg-amber-400/15 blur-2xl pointer-events-none"></div>
 
@@ -744,7 +787,7 @@
           </div>
         </div>
 
-        <!-- BOX BELOW ER COIN: LEVEL BOX -->
+        <!-- BOX BELOW ER COIN: LEVEL BOX (UPGRADES EVERY 5 QUALIFYING USERS) -->
         <div class="vault-card rounded-3xl p-6">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
@@ -763,10 +806,10 @@
 
             <div class="text-left sm:text-right">
               <div id="accLevelProgressText" class="text-sm font-extrabold text-amber-300 tabular-nums">
-                0 / 10 Users to Level 2
+                0 / 5 Users to Level 2
               </div>
               <div id="accTotalInvitesSubtext" class="text-xs text-slate-400 mt-0.5 tabular-nums">
-                Total Invite Code Joins: 0
+                Level Users Count: 0
               </div>
             </div>
           </div>
@@ -780,7 +823,7 @@
           </div>
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-            <span>0–9 users = Level 1 (1%/24h) • 10 users = Level 2 (2%/24h) • 20 users = Level 3 (3%/24h)</span>
+            <span>0–4 users = Level 1 (1%/24h) • 5 users = Level 2 (2%/24h) • 10 users = Level 3 (3%/24h)</span>
             <span id="accNextTierRewardPreview" class="text-amber-300 font-semibold tabular-nums">
               Current 24h Yield: +2 ER Coins
             </span>
@@ -807,7 +850,7 @@
               Invite Friends on WhatsApp
             </h3>
             <p id="whatsappSharePreviewText" class="text-xs sm:text-sm text-slate-400">
-              Invite Code: AUREX100 • ₹100 bonus per friend
+              Invite Code: 482910 • Link automatically fills invite code
             </p>
           </div>
 
@@ -826,7 +869,7 @@
               id="copyShareMsgBtn"
               class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/35 text-amber-300 font-bold text-xs sm:text-sm transition cursor-pointer"
             >
-              Copy Invite
+              Copy Invite Link
             </button>
           </div>
         </div>
@@ -834,11 +877,10 @@
     </section>
 
     <!-- =======================================================================
-         VIEW 4: DEDICATED WALLET (BANK DETAILS ONLY WITH EDIT PENCIL + WITHDRAWAL)
+         VIEW 4: DEDICATED WALLET (BANK DETAILS WITH EDIT PENCIL + WITHDRAWAL)
          ======================================================================= -->
     <section id="view-wallet" class="app-view hidden w-full max-w-3xl mx-auto">
       <div class="space-y-6">
-        <!-- BANK DETAILS CARD (SAVES & LOCKS WITH PENCIL EDIT ICON) -->
         <div class="vault-card rounded-3xl p-5 sm:p-7">
           <div class="flex items-center justify-between gap-3 mb-5">
             <div class="flex items-center gap-2.5">
@@ -944,7 +986,6 @@
           </form>
         </div>
 
-        <!-- WITHDRAW FUNDS CARD (STRICTLY > ₹200 TO SAVED BANK ACCOUNT) -->
         <div class="vault-card rounded-3xl p-5 sm:p-7">
           <div class="mb-5">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1.5">
@@ -1008,7 +1049,6 @@
           </form>
         </div>
 
-        <!-- SAVED WITHDRAWAL HISTORY -->
         <div class="vault-card rounded-3xl p-5 sm:p-7">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-display text-lg font-bold text-white">
@@ -1024,20 +1064,20 @@
     </section>
 
     <!-- =======================================================================
-         VIEW 5: DEDICATED CONTROL PANEL USER DETAILS VIEW (WITH DELETE ACCOUNT)
+         VIEW 5: DEDICATED CONTROL PANEL USER DETAILS VIEW
          ======================================================================= -->
     <section id="view-admin-users" class="app-view hidden w-full">
       <div class="vault-card rounded-3xl p-5 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div>
             <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 bg-amber-400/15 px-3 py-1 rounded-full border border-amber-400/30">
-              Control Panel • User Records
+              Control Panel • User Records &amp; Payment Verification
             </span>
             <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
               Registered User Details
             </h2>
             <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Deleting an account also removes ₹100 bonus and 10% ER coin reward given to its referrer.
+              Verify UTR before clicking Approve. Referrer bonus credits after approval; level count increases only when deposit is &ge;50% of referrer's deposit.
             </p>
           </div>
           <button
@@ -1050,9 +1090,10 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[1080px]">
+          <table class="w-full text-left border-collapse min-w-[1220px]">
             <thead>
               <tr class="border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-2.5">Status</th>
                 <th class="py-3 px-2.5">Name</th>
                 <th class="py-3 px-2.5">Mobile</th>
                 <th class="py-3 px-2.5">Password</th>
@@ -1062,8 +1103,8 @@
                 <th class="py-3 px-2.5">Bonus</th>
                 <th class="py-3 px-2.5">ER Coin</th>
                 <th class="py-3 px-2.5">Wallet</th>
-                <th class="py-3 px-2.5">Payment &amp; Register Time</th>
-                <th class="py-3 px-2.5 text-right">Action</th>
+                <th class="py-3 px-2.5">Time</th>
+                <th class="py-3 px-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="cpFullUsersTableBody" class="divide-y divide-slate-800/80 text-xs"></tbody>
@@ -1073,7 +1114,37 @@
     </section>
 
     <!-- =======================================================================
-         VIEW 6: DEDICATED CONTROL PANEL WITHDRAWAL NOTIFICATIONS VIEW
+         VIEW 6: DEDICATED CONTROL PANEL PLUS DEPOSIT REQUESTS VIEW
+         ======================================================================= -->
+    <section id="view-admin-plus-deposits" class="app-view hidden w-full max-w-4xl mx-auto">
+      <div class="vault-card rounded-3xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 bg-amber-400/15 px-3 py-1 rounded-full border border-amber-400/30">
+              Control Panel • Plus Deposit
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+              Plus Deposit Requests
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Verify user Plus Deposit amount &amp; UTR. Accept adds funds to user&apos;s deposit; Reject resets their 10-day cooldown.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="backToControlPanelFromPlusDepositsBtn"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer"
+          >
+            ← Back to Control Panel
+          </button>
+        </div>
+
+        <div id="cpPlusDepositsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 7: DEDICATED CONTROL PANEL WITHDRAWAL NOTIFICATIONS VIEW
          ======================================================================= -->
     <section id="view-admin-withdrawals" class="app-view hidden w-full max-w-4xl mx-auto">
       <div class="vault-card rounded-3xl p-5 sm:p-7 space-y-5">
@@ -1132,7 +1203,80 @@
   </footer>
 
   <!-- =========================================================================
-       DIRECT PASSWORD PROMPT MODAL (ONLY PASSWORD INPUT + CONTINUE BUTTON)
+       PLUS DEPOSIT AMOUNT SELECTION MODAL (OPENS WHEN USER CLICKS + ADD)
+       ========================================================================= -->
+  <div id="plusDepositAmountModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-md vault-card rounded-3xl p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-400/30">
+            Plus Deposit
+          </span>
+          <h3 class="font-display text-xl font-bold text-white mt-1.5">Add More Deposit</h3>
+        </div>
+        <button
+          type="button"
+          id="closePlusDepositModalBtn"
+          class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="plusDepositAmountForm" class="space-y-4" novalidate>
+        <div>
+          <label for="plusDepositAmtInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Enter Deposit Amount (INR) <span class="text-rose-400">*</span>
+            <span class="text-[11px] font-normal normal-case text-amber-300/90 ml-1">(Min ₹500)</span>
+          </label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-amber-300 font-extrabold text-base select-none">
+              ₹
+            </span>
+            <input
+              type="number"
+              id="plusDepositAmtInput"
+              min="500"
+              step="1"
+              value="1000"
+              placeholder="1000"
+              class="vault-input w-full pl-9 pr-4 py-3.5 rounded-xl text-base font-extrabold text-white tabular-nums"
+            />
+          </div>
+          <p id="errPlusDepositAmt" class="text-xs text-rose-400 font-semibold mt-1 hidden"></p>
+
+          <div class="grid grid-cols-4 gap-2 mt-2.5">
+            <button type="button" data-plus-amt="500" class="plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-slate-900/90 text-slate-300 border border-slate-800 transition cursor-pointer tabular-nums">
+              ₹500
+            </button>
+            <button type="button" data-plus-amt="1000" class="plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/50 transition cursor-pointer tabular-nums">
+              ₹1,000
+            </button>
+            <button type="button" data-plus-amt="2500" class="plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-slate-900/90 text-slate-300 border border-slate-800 transition cursor-pointer tabular-nums">
+              ₹2,500
+            </button>
+            <button type="button" data-plus-amt="5000" class="plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-slate-900/90 text-slate-300 border border-slate-800 transition cursor-pointer tabular-nums">
+              ₹5,000
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/90 border border-amber-400/20 p-3 text-[11px] text-slate-300 leading-relaxed">
+          After WhatsApp Verification, your Plus Deposit goes into <strong class="text-amber-300">Processing</strong>, and the next Plus Deposit unlocks in <strong class="text-emerald-300">10 days</strong>.
+        </div>
+
+        <button
+          type="submit"
+          class="btn-gold w-full py-3.5 px-5 rounded-xl font-extrabold text-sm tracking-wide cursor-pointer"
+        >
+          Proceed to Payment →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       DIRECT PASSWORD PROMPT MODAL
        ========================================================================= -->
   <div id="aurexPasswordModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
     <div class="w-full max-w-sm vault-card rounded-3xl p-6 space-y-4">
@@ -1174,7 +1318,7 @@
   </div>
 
   <!-- =========================================================================
-       CONTROL PANEL MODAL (ALL USER, ALL DEPOSIT, USER, WITHDRAWAL NOTIFICATION, UPI + QR)
+       CONTROL PANEL MODAL
        ========================================================================= -->
   <div id="adminModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden overflow-y-auto p-3 sm:p-6">
     <div class="max-w-4xl mx-auto vault-card rounded-3xl p-5 sm:p-7 my-4 space-y-6">
@@ -1196,8 +1340,8 @@
         </button>
       </div>
 
-      <!-- SUMMARY & NAVIGATION BOXES: ALL USER, ALL DEPOSIT, USER, WITHDRAWAL NOTIFICATION -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- SUMMARY & NAVIGATION BOXES: ALL USER, ALL DEPOSIT, USER, PLUS DEPOSIT, WITHDRAWAL NOTIFICATION -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-4">
           <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300">All User</div>
           <div id="cpAllUserStat" class="font-display text-2xl font-bold text-white mt-1.5 tabular-nums">3.5M</div>
@@ -1207,7 +1351,7 @@
         <div class="vault-card-emerald rounded-2xl p-4">
           <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">All Deposit</div>
           <div id="cpAllDepositStat" class="font-display text-2xl font-bold text-emerald-400 mt-1.5 tabular-nums">₹0</div>
-          <div class="text-[11px] text-slate-400 mt-1">Total user deposits</div>
+          <div class="text-[11px] text-slate-400 mt-1">Verified deposits</div>
         </div>
 
         <button
@@ -1220,7 +1364,20 @@
             <span class="text-xs font-bold text-amber-300 group-hover:translate-x-0.5 transition-transform">Open →</span>
           </div>
           <div id="cpUserBoxCount" class="font-display text-2xl font-bold text-white mt-1.5 tabular-nums">0</div>
-          <div class="text-[11px] text-slate-300 mt-1">View full user records</div>
+          <div id="cpPendingUsersSub" class="text-[11px] text-amber-200 mt-1">0 Pending Approval</div>
+        </button>
+
+        <button
+          type="button"
+          id="cpOpenPlusDepositsPageBtn"
+          class="text-left rounded-2xl bg-gradient-to-br from-amber-500/20 to-slate-950/95 hover:from-amber-500/30 border border-amber-400/45 p-4 transition cursor-pointer group"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Plus Deposit</span>
+            <span class="text-xs font-bold text-amber-300 group-hover:translate-x-0.5 transition-transform">Open →</span>
+          </div>
+          <div id="cpPlusDepositBoxCount" class="font-display text-2xl font-bold text-white mt-1.5 tabular-nums">0</div>
+          <div id="cpPlusDepositPendingSub" class="text-[11px] text-amber-200 mt-1">0 Processing</div>
         </button>
 
         <button
@@ -1237,40 +1394,149 @@
         </button>
       </div>
 
-      <!-- ONLY UPI ID (SAVE / CHANGE) & UPLOAD QR CODE -->
+      <!-- ADMIN WHATSAPP NUMBER BOX -->
+      <form id="adminWhatsappForm" class="rounded-2xl bg-slate-950/90 border border-emerald-400/30 p-4 space-y-2.5" novalidate>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="adminWhatsappInput" class="block text-xs font-bold uppercase tracking-wider text-emerald-300">
+            Admin WhatsApp Number
+          </label>
+          <span class="text-[10px] font-bold text-slate-400">Receives all user WhatsApp Verification messages</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="tel"
+            id="adminWhatsappInput"
+            placeholder="e.g. 919876543210 or 9876543210"
+            class="vault-input flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tabular-nums text-emerald-300"
+          />
+          <div class="flex items-center gap-2">
+            <button
+              type="submit"
+              class="btn-gold px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+            >
+              Save WhatsApp
+            </button>
+            <button
+              type="button"
+              id="changeAdminWhatsappBtn"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-400/40 text-emerald-300 font-bold text-xs sm:text-sm transition cursor-pointer shrink-0"
+            >
+              Change
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- SEPARATE UPI SAVERS (GPAY, PHONEPE, PAYTM) & SINGLE QR CODE UPLOAD -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
         <div class="space-y-4">
-          <form id="adminUpiForm" class="space-y-3" novalidate>
-            <label for="adminUpiId" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
-              UPI ID / Number
-            </label>
+          <!-- 1. GPAY UPI ID -->
+          <form id="adminGpayUpiForm" class="rounded-2xl bg-slate-950/80 border border-emerald-400/25 p-3.5 space-y-2.5" novalidate>
+            <div class="flex items-center justify-between">
+              <label for="adminGpayUpiInput" class="block text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Google Pay (GPay) UPI ID
+              </label>
+              <span class="text-[10px] font-bold text-slate-400">GPay Button</span>
+            </div>
             <input
               type="text"
-              id="adminUpiId"
-              placeholder="Enter UPI ID or number"
-              class="vault-input w-full px-4 py-3 rounded-xl text-sm font-bold text-amber-300"
+              id="adminGpayUpiInput"
+              placeholder="Enter GPay UPI ID (e.g. name@okicici)"
+              class="vault-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-amber-300"
             />
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
               <button
                 type="submit"
-                id="saveUpiBtn"
-                class="btn-gold px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer"
+                class="btn-gold px-4 py-2 rounded-xl font-extrabold text-xs cursor-pointer"
               >
-                Save
+                Save GPay UPI
               </button>
               <button
                 type="button"
-                id="changeUpiBtn"
-                class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/40 text-amber-300 font-bold text-xs sm:text-sm transition cursor-pointer"
+                id="changeGpayUpiBtn"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-400/40 text-emerald-300 font-bold text-xs transition cursor-pointer"
               >
                 Change
               </button>
             </div>
           </form>
 
-          <div class="pt-2">
-            <label for="adminQrUpload" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Upload QR Code
+          <!-- 2. PHONEPE UPI ID -->
+          <form id="adminPhonepeUpiForm" class="rounded-2xl bg-slate-950/80 border border-purple-400/25 p-3.5 space-y-2.5" novalidate>
+            <div class="flex items-center justify-between">
+              <label for="adminPhonepeUpiInput" class="block text-xs font-bold uppercase tracking-wider text-purple-300">
+                PhonePe UPI ID
+              </label>
+              <span class="text-[10px] font-bold text-slate-400">PhonePe Button</span>
+            </div>
+            <input
+              type="text"
+              id="adminPhonepeUpiInput"
+              placeholder="Enter PhonePe UPI ID (e.g. number@ybl)"
+              class="vault-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-amber-300"
+            />
+            <div class="flex items-center gap-2">
+              <button
+                type="submit"
+                class="btn-gold px-4 py-2 rounded-xl font-extrabold text-xs cursor-pointer"
+              >
+                Save PhonePe UPI
+              </button>
+              <button
+                type="button"
+                id="changePhonepeUpiBtn"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-purple-400/40 text-purple-300 font-bold text-xs transition cursor-pointer"
+              >
+                Change
+              </button>
+            </div>
+          </form>
+
+          <!-- 3. PAYTM UPI ID -->
+          <form id="adminPaytmUpiForm" class="rounded-2xl bg-slate-950/80 border border-sky-400/25 p-3.5 space-y-2.5" novalidate>
+            <div class="flex items-center justify-between">
+              <label for="adminPaytmUpiInput" class="block text-xs font-bold uppercase tracking-wider text-sky-300">
+                Paytm UPI ID
+              </label>
+              <span class="text-[10px] font-bold text-slate-400">Paytm Button</span>
+            </div>
+            <input
+              type="text"
+              id="adminPaytmUpiInput"
+              placeholder="Enter Paytm UPI ID (e.g. number@paytm)"
+              class="vault-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-amber-300"
+            />
+            <div class="flex items-center gap-2">
+              <button
+                type="submit"
+                class="btn-gold px-4 py-2 rounded-xl font-extrabold text-xs cursor-pointer"
+              >
+                Save Paytm UPI
+              </button>
+              <button
+                type="button"
+                id="changePaytmUpiBtn"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/40 text-sky-300 font-bold text-xs transition cursor-pointer"
+              >
+                Change
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SINGLE QR CODE UPLOAD & PREVIEW -->
+        <div class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-5 flex flex-col justify-between space-y-4">
+          <div class="flex flex-col items-center justify-center">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
+              Single Payment QR Code
+            </div>
+            <div id="adminQrPreviewBox" class="w-44 h-44 rounded-2xl bg-white p-2.5 flex items-center justify-center"></div>
+            <div id="adminPreviewUpiLabel" class="mt-3 text-xs font-bold text-amber-300 break-all text-center space-y-1"></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80 space-y-2">
+            <label for="adminQrUpload" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
+              Upload QR Code (Single QR for All Apps)
             </label>
             <input
               type="file"
@@ -1279,14 +1545,6 @@
               class="block w-full text-xs text-slate-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border file:border-amber-400/35 file:text-xs file:font-bold file:bg-amber-400/15 file:text-amber-300 hover:file:bg-amber-400/25 cursor-pointer"
             />
           </div>
-        </div>
-
-        <div class="rounded-2xl bg-slate-950/90 border border-amber-400/25 p-5 flex flex-col items-center justify-center">
-          <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
-            Active Payment QR Preview
-          </div>
-          <div id="adminQrPreviewBox" class="w-44 h-44 rounded-2xl bg-white p-2.5 flex items-center justify-center"></div>
-          <div id="adminPreviewUpiLabel" class="mt-3 text-sm font-bold text-amber-300 break-all text-center"></div>
         </div>
       </div>
 
@@ -1380,15 +1638,15 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
      * AUREX ER — Wealth & Reward Protocol
      */
     (function () {
-      const STORAGE_KEY = 'aurex_er_protocol_v6';
+      const STORAGE_KEY = 'aurex_er_protocol_v9';
       const SB_CONFIG_KEY = 'aurex_supabase_config';
-      const SUPABASE_PROJECT_ID = 'ydtunnamitppdkuzbkln';
-      const SUPABASE_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co`;
-      const SUPABASE_ANON_KEY = 'sb_publishable_TrKa5VaNgl-_w6QTcKuAgA_SDcRj7_B';
+      const SUPABASE_URL = '';
+      const SUPABASE_ANON_KEY = '';
       const CONTROL_PANEL_PASSWORD = '8825354587@#arkh';
       const COIN_RATE_INR = 5;
       const REFERRAL_BONUS_INR = 100;
       const MIN_WITHDRAWAL_EXCLUSIVE = 200;
+      const USERS_PER_LEVEL = 5;
       const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
       const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 
@@ -1397,11 +1655,10 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           const raw = localStorage.getItem(SB_CONFIG_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            const savedUrl = String(parsed.url || '').trim();
-            const savedKey = String(parsed.anonKey || '').trim();
-            if (savedUrl && savedKey) {
-              return { url: savedUrl, anonKey: savedKey };
-            }
+            return {
+              url: String(parsed.url || SUPABASE_URL || '').trim(),
+              anonKey: String(parsed.anonKey || SUPABASE_ANON_KEY || '').trim()
+            };
           }
         } catch (err) {
           console.warn('Supabase config read error:', err);
@@ -1450,7 +1707,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
         try {
           supabaseClient = window.supabase.createClient(creds.url, creds.anonKey);
-          updateSupabaseBadge('Supabase Ready', 'emerald');
           subscribeToSupabaseRealtime();
           return supabaseClient;
         } catch (err) {
@@ -1476,8 +1732,58 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         }
       }
 
+      function normalizeUpiByApp(settings) {
+        const fallback = (settings && settings.upiId) || 'aurex.vault@okicici';
+        const rawMap = (settings && settings.upiByApp) || {};
+        return {
+          gpay: String(rawMap.gpay || fallback).trim(),
+          phonepe: String(rawMap.phonepe || fallback).trim(),
+          paytm: String(rawMap.paytm || fallback).trim()
+        };
+      }
+
+      function normalizeNumericInviteCode(raw) {
+        return String(raw || '').replace(/\D/g, '');
+      }
+
+      function normalizeWhatsappPhone(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10) return '91' + digits;
+        return digits;
+      }
+
+      function generateNumericInviteCode(mobile) {
+        const digits = String(mobile || '').replace(/\D/g, '');
+        const suffix = digits.slice(-4).padStart(4, '7');
+        const rnd = Math.floor(10 + Math.random() * 89);
+        return `${suffix}${rnd}`;
+      }
+
+      function getSharedInviteCodeFromUrl() {
+        try {
+          const searchParams = new URLSearchParams(window.location.search || '');
+          const fromQuery = searchParams.get('invite') || searchParams.get('ref') || searchParams.get('code');
+          const cleanQuery = normalizeNumericInviteCode(fromQuery);
+          if (cleanQuery) return cleanQuery;
+
+          const hashStr = String(window.location.hash || '');
+          if (hashStr.includes('=')) {
+            const hashQuery = hashStr.includes('?') ? hashStr.split('?')[1] : hashStr.replace(/^#/, '');
+            const hashParams = new URLSearchParams(hashQuery);
+            const fromHash = hashParams.get('invite') || hashParams.get('ref') || hashParams.get('code');
+            const cleanHash = normalizeNumericInviteCode(fromHash);
+            if (cleanHash) return cleanHash;
+          }
+        } catch (err) {
+          console.warn('Invite URL parse warning:', err);
+        }
+        return '';
+      }
+
       function buildCloudPayload(targetState = state) {
         const withdrawals = [];
+        const plusDeposits = [];
         (Array.isArray(targetState.users) ? targetState.users : []).forEach((u) => {
           (Array.isArray(u.withdrawals) ? u.withdrawals : []).forEach((w) => {
             withdrawals.push({
@@ -1487,21 +1793,35 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
               userMobile: u.mobile
             });
           });
+          (Array.isArray(u.plusDepositRequests) ? u.plusDepositRequests : []).forEach((p) => {
+            plusDeposits.push({
+              ...p,
+              userId: u.id,
+              userName: u.name || 'Member',
+              userMobile: u.mobile
+            });
+          });
         });
+
+        const settings = targetState.adminSettings || {};
+        const upiByApp = normalizeUpiByApp(settings);
 
         return {
           communityBaseTimestamp: Number(targetState.communityBaseTimestamp) || Date.now(),
           adminSettings: {
-            upiId: targetState.adminSettings.upiId || 'aurex.vault@okicici',
-            payeeName: targetState.adminSettings.payeeName || 'AUREX ER',
+            whatsappNumber: normalizeWhatsappPhone(settings.whatsappNumber || ''),
+            upiId: upiByApp.gpay,
+            upiByApp,
+            payeeName: settings.payeeName || 'AUREX ER',
             customQrDataUrl:
-              targetState.adminSettings.customQrDataUrl &&
-              targetState.adminSettings.customQrDataUrl.length < 350000
-                ? targetState.adminSettings.customQrDataUrl
+              settings.customQrDataUrl &&
+              settings.customQrDataUrl.length < 350000
+                ? settings.customQrDataUrl
                 : null
           },
           users: Array.isArray(targetState.users) ? targetState.users : [],
-          withdrawals
+          withdrawals,
+          plusDeposits
         };
       }
 
@@ -1523,7 +1843,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           supabaseConnected = true;
           updateSupabaseBadge('Supabase Connected', 'emerald');
           if (showSuccessToast) {
-            showToast('Synced all users & withdrawals to Supabase!', 'success');
+            showToast('Synced all users, Plus Deposits & withdrawals to Supabase!', 'success');
           }
           return true;
         } catch (err) {
@@ -1531,7 +1851,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           supabaseConnected = false;
           updateSupabaseBadge('Sync Retry Pending', 'rose');
           if (showSuccessToast) {
-            showToast('Supabase sync failed. Check URL, API Key & table SQL.', 'error');
+            showToast('Supabase sync failed. Check URL, Anon Key & table SQL.', 'error');
           }
           return false;
         }
@@ -1543,18 +1863,12 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         try {
           const remoteUsers = Array.isArray(remotePayload.users) ? remotePayload.users : null;
           if (remoteUsers) {
-            state.users = remoteUsers;
-          } else if (Array.isArray(remotePayload.withdrawals) && Array.isArray(state.users)) {
-            remotePayload.withdrawals.forEach((w) => {
-              const owner = state.users.find((u) => u.id === w.userId);
-              if (owner) {
-                owner.withdrawals = Array.isArray(owner.withdrawals) ? owner.withdrawals : [];
-                const existingIdx = owner.withdrawals.findIndex((item) => item.id === w.id);
-                if (existingIdx >= 0) {
-                  owner.withdrawals[existingIdx] = { ...owner.withdrawals[existingIdx], ...w };
-                }
-              }
-            });
+            state.users = remoteUsers.map((u) => ({
+              ...u,
+              inviteCode: normalizeNumericInviteCode(u.inviteCode) || generateNumericInviteCode(u.mobile),
+              usedInviteCode: normalizeNumericInviteCode(u.usedInviteCode),
+              plusDepositRequests: Array.isArray(u.plusDepositRequests) ? u.plusDepositRequests : []
+            }));
           }
 
           if (remotePayload.communityBaseTimestamp) {
@@ -1562,16 +1876,19 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           }
 
           if (remotePayload.adminSettings && typeof remotePayload.adminSettings === 'object') {
-            state.adminSettings = {
+            const mergedSettings = {
               ...state.adminSettings,
               ...remotePayload.adminSettings
             };
+            mergedSettings.upiByApp = normalizeUpiByApp(mergedSettings);
+            mergedSettings.whatsappNumber = normalizeWhatsappPhone(mergedSettings.whatsappNumber || '');
+            state.adminSettings = mergedSettings;
           }
 
           if (state.loggedInUserId && !state.users.some((u) => u.id === state.loggedInUserId)) {
             state.loggedInUserId = null;
             state.currentView = 'auth';
-            state.authTab = 'signin';
+            state.authTab = 'login';
           }
 
           saveState(state, false);
@@ -1587,7 +1904,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
       async function pullStateFromSupabase(showToastOnResult = false) {
         if (!supabaseClient) {
           if (showToastOnResult) {
-            showToast('Enter Supabase Project URL & API Key first.', 'warning');
+            showToast('Enter Supabase Project URL & Anon Key first.', 'warning');
           }
           return false;
         }
@@ -1653,13 +1970,21 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
       function createInitialState() {
         return {
-          currentView: 'auth', // 'auth' | 'payment' | 'account' | 'wallet' | 'admin-users' | 'admin-withdrawals'
-          authTab: 'register', // 'register' | 'signin'
+          currentView: 'auth', // 'auth' | 'payment' | 'account' | 'wallet' | 'admin-users' | 'admin-plus-deposits' | 'admin-withdrawals'
+          authTab: 'register', // 'register' | 'login'
+          selectedPaymentApp: 'gpay', // 'gpay' | 'phonepe' | 'paytm'
           loggedInUserId: null,
           pendingRegistration: null,
+          pendingPlusDeposit: null, // { userId, amount }
           communityBaseTimestamp: Date.now(),
           adminSettings: {
+            whatsappNumber: '',
             upiId: 'aurex.vault@okicici',
+            upiByApp: {
+              gpay: 'aurex.vault@okicici',
+              phonepe: 'aurex.vault@ybl',
+              paytm: 'aurex.vault@paytm'
+            },
             payeeName: 'AUREX ER',
             customQrDataUrl: null
           },
@@ -1667,32 +1992,36 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         };
       }
 
-      let state = loadState();
-      let toastTimer = null;
-      let adminAuthenticated = false;
-      let isUpiInputLocked = true;
-      let isBankFormLocked = false;
-      let logoTapCount = 0;
-      let logoTapResetTimer = null;
-
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) {
             const init = createInitialState();
-            saveState(init, false);
+            saveState(init);
             return init;
           }
           const parsed = JSON.parse(raw);
+          const mergedAdmin = {
+            ...createInitialState().adminSettings,
+            ...(parsed.adminSettings || {})
+          };
+          mergedAdmin.upiByApp = normalizeUpiByApp(mergedAdmin);
+          mergedAdmin.whatsappNumber = normalizeWhatsappPhone(mergedAdmin.whatsappNumber || '');
+          const normalizedUsers = (Array.isArray(parsed.users) ? parsed.users : []).map((u) => ({
+            ...u,
+            inviteCode: normalizeNumericInviteCode(u.inviteCode) || generateNumericInviteCode(u.mobile),
+            usedInviteCode: normalizeNumericInviteCode(u.usedInviteCode),
+            plusDepositRequests: Array.isArray(u.plusDepositRequests) ? u.plusDepositRequests : []
+          }));
           return {
             ...createInitialState(),
             ...parsed,
+            selectedPaymentApp: ['gpay', 'phonepe', 'paytm'].includes(parsed.selectedPaymentApp)
+              ? parsed.selectedPaymentApp
+              : 'gpay',
             communityBaseTimestamp: Number(parsed.communityBaseTimestamp) || Date.now(),
-            adminSettings: {
-              ...createInitialState().adminSettings,
-              ...(parsed.adminSettings || {})
-            },
-            users: Array.isArray(parsed.users) ? parsed.users : []
+            adminSettings: mergedAdmin,
+            users: normalizedUsers
           };
         } catch (err) {
           console.error('State load error:', err);
@@ -1702,10 +2031,13 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
       function saveState(nextState = state, syncCloud = true) {
         try {
+          const upiByApp = normalizeUpiByApp(nextState.adminSettings);
           const safeState = {
             ...nextState,
             adminSettings: {
-              upiId: nextState.adminSettings.upiId,
+              whatsappNumber: normalizeWhatsappPhone((nextState.adminSettings && nextState.adminSettings.whatsappNumber) || ''),
+              upiId: upiByApp.gpay,
+              upiByApp,
               payeeName: nextState.adminSettings.payeeName || 'AUREX ER',
               customQrDataUrl:
                 nextState.adminSettings.customQrDataUrl &&
@@ -1722,6 +2054,19 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           console.warn('localStorage save warning:', err);
         }
       }
+
+      let state = loadState();
+      let toastTimer = null;
+      let adminAuthenticated = false;
+      let isBankFormLocked = false;
+      let logoTapCount = 0;
+      let logoTapResetTimer = null;
+      let whatsappLocked = true;
+      let upiLockedState = {
+        gpay: true,
+        phonepe: true,
+        paytm: true
+      };
 
       function showToast(message, type = 'info') {
         const container = document.getElementById('toastContainer');
@@ -1786,22 +2131,32 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         return { currentLabel, intervals };
       }
 
+      function buildInviteShareUrl(user) {
+        const code = normalizeNumericInviteCode(user && user.inviteCode) || generateNumericInviteCode(user && user.mobile);
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('invite', code);
+          return url.toString();
+        } catch (_) {
+          const base = (window.location.origin || 'https://aurex-er.app') + (window.location.pathname || '/');
+          return `${base}?invite=${encodeURIComponent(code)}`;
+        }
+      }
+
       function buildInviteShareMessage(user) {
-        const code = user && user.inviteCode ? user.inviteCode : 'AUREX100';
-        const siteUrl = window.location && window.location.href && window.location.href.startsWith('http')
-          ? window.location.href
-          : 'https://aurex-er.app';
-        return `Join AUREX ER using my Invite Code: ${code} and earn ₹100 referral bonus! ${siteUrl}`;
+        const code = normalizeNumericInviteCode(user && user.inviteCode) || generateNumericInviteCode(user && user.mobile);
+        const shareUrl = buildInviteShareUrl(user);
+        return `Join AUREX ER using my Invite Code: ${code} (automatic fill link: ${shareUrl}) and earn ₹100 referral bonus!`;
       }
 
       function getUserLevelInfo(user) {
         const invites = Math.max(0, Number(user && user.referralCount) || 0);
-        const tierIndex = Math.floor(invites / 10);
+        const tierIndex = Math.floor(invites / USERS_PER_LEVEL);
         const level = 1 + tierIndex;
         const ratePercent = 1 + tierIndex;
-        const progressInLevel = invites % 10;
-        const progressPercent = (progressInLevel / 10) * 100;
-        const usersToNext = 10 - progressInLevel;
+        const progressInLevel = invites % USERS_PER_LEVEL;
+        const progressPercent = (progressInLevel / USERS_PER_LEVEL) * 100;
+        const usersToNext = USERS_PER_LEVEL - progressInLevel;
         return {
           invites,
           level,
@@ -1825,8 +2180,14 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         return Number((tenPercentInr / COIN_RATE_INR).toFixed(2));
       }
 
+      function getUserApprovalStatus(user) {
+        if (!user || !user.status) return 'approved';
+        return String(user.status).toLowerCase();
+      }
+
       function syncUser24hYield(user) {
         if (!user) return false;
+        if (getUserApprovalStatus(user) !== 'approved') return false;
         const depositTs = Number(user.depositTimestamp) || Date.now();
         const completedCycles = Math.floor((Date.now() - depositTs) / TWENTY_FOUR_HOURS_MS);
         const alreadyCredited = Number(user.claimedCycles) || 0;
@@ -1846,10 +2207,52 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
       function getLoggedInUser() {
         if (!state.loggedInUserId) return null;
         const user = state.users.find((u) => u.id === state.loggedInUserId) || null;
-        if (user && syncUser24hYield(user)) {
+        if (!user || getUserApprovalStatus(user) !== 'approved') {
+          state.loggedInUserId = null;
+          return null;
+        }
+        if (syncUser24hYield(user)) {
           saveState();
         }
         return user;
+      }
+
+      function getPlusDepositStatusForUser(user) {
+        if (!user) {
+          return { canAdd: false, hasProcessing: false, processingAmount: 0, remainingMs: 0, latestRequest: null };
+        }
+        const requests = Array.isArray(user.plusDepositRequests) ? user.plusDepositRequests : [];
+        const processingReq = requests.find((r) => String(r.status || '').toLowerCase() === 'processing') || null;
+
+        let latestActiveTs = Number(user.lastPlusDepositTimestamp) || 0;
+        requests.forEach((r) => {
+          const st = String(r.status || '').toLowerCase();
+          if (st !== 'rejected') {
+            const ts = Number(r.timestamp) || 0;
+            if (ts > latestActiveTs) latestActiveTs = ts;
+          }
+        });
+
+        const elapsed = latestActiveTs > 0 ? Date.now() - latestActiveTs : TEN_DAYS_MS + 1;
+        const remainingMs = latestActiveTs > 0 ? Math.max(0, TEN_DAYS_MS - elapsed) : 0;
+
+        return {
+          canAdd: !processingReq && remainingMs <= 0,
+          hasProcessing: Boolean(processingReq),
+          processingAmount: processingReq ? Number(processingReq.amount) || 0 : 0,
+          remainingMs,
+          latestRequest: processingReq || requests[0] || null
+        };
+      }
+
+      function formatRemainingCooldown(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        if (days > 0) return `${days}d ${hours}h ${mins}m`;
+        if (hours > 0) return `${hours}h ${mins}m`;
+        return `${mins}m`;
       }
 
       function getWalletBalance(user) {
@@ -1894,7 +2297,10 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
       }
 
       function getAllDepositTotal() {
-        return state.users.reduce((sum, u) => sum + (Number(u.depositAmount) || 0), 0);
+        return state.users.reduce((sum, u) => {
+          if (getUserApprovalStatus(u) !== 'approved') return sum;
+          return sum + (Number(u.depositAmount) || 0);
+        }, 0);
       }
 
       function getAllWithdrawalNotifications() {
@@ -1914,11 +2320,175 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         return list;
       }
 
+      function getAllPlusDepositRequests() {
+        const list = [];
+        state.users.forEach((u) => {
+          const reqs = Array.isArray(u.plusDepositRequests) ? u.plusDepositRequests : [];
+          reqs.forEach((r) => {
+            list.push({
+              ...r,
+              userId: u.id,
+              userName: u.name || 'Member',
+              userMobile: u.mobile,
+              currentDeposit: Number(u.depositAmount) || 0
+            });
+          });
+        });
+        list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+        return list;
+      }
+
+      function getUpiForApp(appKey) {
+        const map = normalizeUpiByApp(state.adminSettings);
+        return map[appKey] || map.gpay || 'aurex.vault@okicici';
+      }
+
+      function getAppDisplayLabel(appKey) {
+        if (appKey === 'phonepe') return 'PhonePe';
+        if (appKey === 'paytm') return 'Paytm';
+        return 'Google Pay (GPay)';
+      }
+
       function buildUpiUri(upiId, payeeName, amount) {
         const pa = encodeURIComponent((upiId || 'aurex.vault@okicici').trim());
         const pn = encodeURIComponent((payeeName || 'AUREX ER').trim());
         const am = encodeURIComponent(String(Number(amount) || 500));
         return `upi://pay?pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+      }
+
+      function buildAppLaunchUrls(appKey, upiId, payeeName, amount) {
+        const pa = encodeURIComponent((upiId || 'aurex.vault@okicici').trim());
+        const pn = encodeURIComponent((payeeName || 'AUREX ER').trim());
+        const am = encodeURIComponent(String(Number(amount) || 500));
+        const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+
+        if (appKey === 'phonepe') {
+          return {
+            schemeUrl: `phonepe://pay?${query}`,
+            intentUrl: `intent://pay?${query}#Intent;scheme=phonepe;package=com.phonepe.app;end`,
+            fallbackUpiUrl: `upi://pay?${query}`
+          };
+        }
+        if (appKey === 'paytm') {
+          return {
+            schemeUrl: `paytmmp://pay?${query}`,
+            intentUrl: `intent://pay?${query}#Intent;scheme=paytmmp;package=net.one97.paytm;end`,
+            fallbackUpiUrl: `upi://pay?${query}`
+          };
+        }
+        return {
+          schemeUrl: `tez://upi/pay?${query}`,
+          intentUrl: `intent://upi/pay?${query}#Intent;scheme=tez;package=com.google.android.apps.nbu.paisa.user;end`,
+          fallbackUpiUrl: `upi://pay?${query}`
+        };
+      }
+
+      function launchUpiAppDirectly(appKey, upiId, payeeName, amount) {
+        const urls = buildAppLaunchUrls(appKey, upiId, payeeName, amount);
+        const isAndroid = /Android/i.test(navigator.userAgent || '');
+        const primaryTarget = isAndroid ? urls.intentUrl : urls.schemeUrl;
+
+        showToast(`Opening ${getAppDisplayLabel(appKey)} (${upiId}) for ₹${amount}...`, 'info');
+        window.location.href = primaryTarget;
+
+        setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            window.location.href = urls.fallbackUpiUrl;
+          }
+        }, 900);
+      }
+
+      function openAdminWhatsappVerification(details) {
+        const adminPhone = normalizeWhatsappPhone(state.adminSettings && state.adminSettings.whatsappNumber);
+        const lines = [
+          'AUREX ER - Payment Verification Request',
+          `Name: ${details.name || 'Member'}`,
+          `User Mobile: +91 ${details.mobile || ''}`,
+          `Password: ${details.password || ''}`,
+          `Invite Code Used: ${details.inviteCode || 'None'}`,
+          `Deposit Amount: ₹${Number(details.amount || 0).toLocaleString('en-IN')}`,
+          `UTR Number: ${details.utrNumber || ''}`,
+          `Request Type: ${details.requestType || 'New Registration'}`
+        ];
+        const messageText = lines.join('\n');
+        const waUrl = adminPhone
+          ? `https://wa.me/${encodeURIComponent(adminPhone)}?text=${encodeURIComponent(messageText)}`
+          : `https://wa.me/?text=${encodeURIComponent(messageText)}`;
+
+        try {
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        } catch (_) {
+          window.location.href = waUrl;
+        }
+      }
+
+      function validateStrictUtr(utrRaw) {
+        const utr = String(utrRaw || '').trim();
+        if (!/^\d{12}$/.test(utr)) {
+          return { valid: false, reason: 'UTR number must be exact 12 digits.' };
+        }
+        if (/^(\d)\1{11}$/.test(utr)) {
+          return { valid: false, reason: 'Invalid UTR: repeating the same digit 12 times is not allowed.' };
+        }
+        const blockedPatterns = new Set([
+          '123456789012',
+          '012345678901',
+          '987654321098',
+          '123456123456',
+          '112233445566',
+          '121212121212'
+        ]);
+        if (blockedPatterns.has(utr)) {
+          return { valid: false, reason: 'Sequential test UTR pattern is not allowed. Enter a real 12-digit UTR.' };
+        }
+        const alreadyUsedInUsers = state.users.some(
+          (u) => String(u && u.utrNumber ? u.utrNumber : '').trim() === utr
+        );
+        const alreadyUsedInPlus = state.users.some((u) =>
+          (Array.isArray(u.plusDepositRequests) ? u.plusDepositRequests : []).some(
+            (r) => String(r && r.utrNumber ? r.utrNumber : '').trim() === utr
+          )
+        );
+        if (alreadyUsedInUsers || alreadyUsedInPlus) {
+          return { valid: false, reason: 'Duplicate UTR blocked: this 12-digit UTR has already been used.' };
+        }
+        return { valid: true, utr };
+      }
+
+      function compressImageFileToDataUrl(file, maxDimension = 720, quality = 0.85) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type || !file.type.startsWith('image/')) {
+            reject(new Error('Please select a valid image file.'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Image read failed.'));
+          reader.onload = (evt) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image format.'));
+            img.onload = () => {
+              let width = img.width || 600;
+              let height = img.height || 600;
+              if (width > maxDimension || height > maxDimension) {
+                if (width >= height) {
+                  height = Math.round((height * maxDimension) / width);
+                  width = maxDimension;
+                } else {
+                  width = Math.round((width * maxDimension) / height);
+                  height = maxDimension;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = evt.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
       }
 
       function renderQrVisual(containerEl, payloadText, customQrDataUrl) {
@@ -1999,18 +2569,12 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           .replace(/'/g, '&#39;');
       }
 
-      function generateInviteCode(mobile) {
-        const suffix = (mobile || '').replace(/\D/g, '').slice(-4) || '7777';
-        const rnd = Math.floor(10 + Math.random() * 89);
-        return `AVX${suffix}${rnd}`;
-      }
-
       function generateUserId() {
         return 'AVX' + Math.floor(1000 + Math.random() * 9000);
       }
 
       function setAuthTab(tabName) {
-        state.authTab = tabName === 'signin' ? 'signin' : 'register';
+        state.authTab = tabName === 'login' ? 'login' : 'register';
         saveState();
         renderAuthView();
       }
@@ -2018,19 +2582,24 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
       function setView(viewName) {
         if ((viewName === 'account' || viewName === 'wallet') && !state.loggedInUserId) {
           state.currentView = 'auth';
-          state.authTab = 'signin';
+          state.authTab = 'login';
           saveState();
           renderAll();
           return;
         }
 
-        if ((viewName === 'admin-users' || viewName === 'admin-withdrawals') && !adminAuthenticated) {
+        if (
+          (viewName === 'admin-users' ||
+            viewName === 'admin-withdrawals' ||
+            viewName === 'admin-plus-deposits') &&
+          !adminAuthenticated
+        ) {
           openAurexPasswordModal(viewName);
           return;
         }
 
-        if (viewName === 'payment' && !state.pendingRegistration) {
-          state.currentView = 'auth';
+        if (viewName === 'payment' && !state.pendingRegistration && !state.pendingPlusDeposit) {
+          state.currentView = state.loggedInUserId ? 'account' : 'auth';
           state.authTab = 'register';
           saveState();
           renderAll();
@@ -2066,23 +2635,23 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
       function renderAuthView() {
         const tabReg = document.getElementById('tabRegisterBtn');
-        const tabSign = document.getElementById('tabSignInBtn');
+        const tabLog = document.getElementById('tabLoginBtn');
         const panelReg = document.getElementById('authRegisterPanel');
-        const panelSign = document.getElementById('authSignInPanel');
+        const panelLog = document.getElementById('authLoginPanel');
 
         if (state.authTab === 'register') {
           tabReg.className =
             'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-amber-400 text-slate-950 shadow-md';
-          tabSign.className =
+          tabLog.className =
             'py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-400 hover:text-amber-300';
           panelReg.classList.remove('hidden');
-          panelSign.classList.add('hidden');
+          panelLog.classList.add('hidden');
         } else {
-          tabSign.className =
+          tabLog.className =
             'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-amber-400 text-slate-950 shadow-md';
           tabReg.className =
             'py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-400 hover:text-amber-300';
-          panelSign.classList.remove('hidden');
+          panelLog.classList.remove('hidden');
           panelReg.classList.add('hidden');
         }
 
@@ -2131,22 +2700,83 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         updateRegisterPreview();
       }
 
+      function updatePlusDepositChips() {
+        const inp = document.getElementById('plusDepositAmtInput');
+        const val = Number(inp && inp.value) || 0;
+        document.querySelectorAll('.plus-amt-chip').forEach((chip) => {
+          const cVal = Number(chip.getAttribute('data-plus-amt'));
+          if (cVal === val) {
+            chip.className =
+              'plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/50 transition cursor-pointer tabular-nums';
+          } else {
+            chip.className =
+              'plus-amt-chip py-2 px-2 rounded-xl text-xs font-bold bg-slate-900/90 hover:bg-amber-400/15 text-slate-300 hover:text-amber-300 border border-slate-800 transition cursor-pointer tabular-nums';
+          }
+        });
+      }
+
       function renderPaymentView() {
-        const pending = state.pendingRegistration;
+        const isPlusMode = Boolean(state.pendingPlusDeposit);
+        const plusUser = isPlusMode
+          ? state.users.find((u) => u.id === state.pendingPlusDeposit.userId)
+          : null;
+        const pending = isPlusMode
+          ? {
+              amount: state.pendingPlusDeposit.amount,
+              name: (plusUser && plusUser.name) || 'Member',
+              mobile: (plusUser && plusUser.mobile) || '',
+              inviteCode: ''
+            }
+          : state.pendingRegistration;
+
         if (!pending) return;
 
-        const { upiId, payeeName, customQrDataUrl } = state.adminSettings;
-        const upiUri = buildUpiUri(upiId, payeeName, pending.amount);
+        const { payeeName, customQrDataUrl } = state.adminSettings;
+        const selectedApp = ['gpay', 'phonepe', 'paytm'].includes(state.selectedPaymentApp)
+          ? state.selectedPaymentApp
+          : 'gpay';
+        const activeUpi = getUpiForApp(selectedApp);
+        const upiUri = buildUpiUri(activeUpi, payeeName, pending.amount);
 
+        document.getElementById('paymentModePill').textContent = isPlusMode
+          ? 'Plus Deposit Top-Up Payment'
+          : 'Encrypted UPI Payment';
+        document.getElementById('paySummaryLabel').textContent = isPlusMode
+          ? 'Plus Deposit Amount'
+          : 'Payable Deposit';
         document.getElementById('paySummaryAmount').textContent = formatINR(pending.amount);
         document.getElementById('paySummaryName').textContent = pending.name || 'Member';
         document.getElementById('paySummaryMobile').textContent = `+91 ${pending.mobile}`;
-        document.getElementById('paySummaryInvite').textContent = pending.inviteCode
+        document.getElementById('paySummaryInvite').textContent = isPlusMode
+          ? 'Top-Up goes to Processing after WhatsApp Verification'
+          : pending.inviteCode
           ? `Invite Code: ${pending.inviteCode}`
           : 'Direct Registration';
 
-        document.getElementById('displayUpiId').textContent = upiId;
-        document.getElementById('gpayDeepLink').setAttribute('href', upiUri);
+        document.getElementById('utrSubmitBtn').innerHTML = '<span>WhatsApp Verification</span>';
+
+        document.getElementById('displayUpiId').textContent = activeUpi;
+        document.getElementById('selectedPayAppBadge').textContent = getAppDisplayLabel(selectedApp);
+
+        const isAndroid = /Android/i.test(navigator.userAgent || '');
+        const appButtons = {
+          gpay: document.getElementById('gpayDeepLink'),
+          phonepe: document.getElementById('phonepeDeepLink'),
+          paytm: document.getElementById('paytmDeepLink')
+        };
+
+        ['gpay', 'phonepe', 'paytm'].forEach((appKey) => {
+          const btn = appButtons[appKey];
+          if (!btn) return;
+          const appUpi = getUpiForApp(appKey);
+          const launchUrls = buildAppLaunchUrls(appKey, appUpi, payeeName, pending.amount);
+          btn.setAttribute('href', isAndroid ? launchUrls.intentUrl : launchUrls.schemeUrl);
+          if (selectedApp === appKey) {
+            btn.classList.add('ring-2', 'ring-amber-300');
+          } else {
+            btn.classList.remove('ring-2', 'ring-amber-300');
+          }
+        });
 
         renderQrVisual(document.getElementById('qrCodeContainer'), upiUri, customQrDataUrl);
         document.getElementById('qrModeBadge').textContent = customQrDataUrl
@@ -2158,23 +2788,71 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         const user = getLoggedInUser();
         if (!user) return;
 
+        const cleanInviteCode = normalizeNumericInviteCode(user.inviteCode) || generateNumericInviteCode(user.mobile);
+        if (user.inviteCode !== cleanInviteCode) {
+          user.inviteCode = cleanInviteCode;
+          saveState();
+        }
+
         const erCoinsVal = Number(user.erCoins) || 0;
         const coinValueInr = erCoinsVal * COIN_RATE_INR;
         const lvl = getUserLevelInfo(user);
         const dailyCoins = calc24hCoinsForUser(user, lvl.ratePercent);
         const comm = getCommunityStats();
+        const plusStatus = getPlusDepositStatusForUser(user);
 
         document.getElementById('accUserIdBadge').textContent = `ID: ${user.id}`;
         document.getElementById('accUtrBadge').textContent = `UTR: ${user.utrNumber}`;
         document.getElementById('accMemberNameTitle').textContent = user.name || 'Member';
         document.getElementById('accMobileTitle').textContent = `+91 ${user.mobile}`;
-        document.getElementById('accMyInviteCode').textContent = user.inviteCode;
+        document.getElementById('accMyInviteCode').textContent = cleanInviteCode;
 
         document.getElementById('accDepositAmount').textContent = formatINR(user.depositAmount);
         document.getElementById('accCurrentRateLabel').textContent = `${lvl.ratePercent}% (+${dailyCoins} ER Coins / 24h)`;
 
+        const addBtn = document.getElementById('openPlusDepositBtn');
+        const statusBox = document.getElementById('plusDepositStatusBox');
+        const statusBadge = document.getElementById('plusDepositStatusBadge');
+        const pendingAmtEl = document.getElementById('plusDepositPendingAmt');
+        const cooldownTextEl = document.getElementById('plusDepositCooldownText');
+
+        if (plusStatus.hasProcessing) {
+          addBtn.disabled = true;
+          addBtn.innerHTML = '<span>Processing...</span>';
+          statusBox.classList.remove('hidden');
+          statusBadge.textContent = 'Deposit Processing';
+          statusBadge.className =
+            'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/35';
+          pendingAmtEl.textContent = `+${formatINR(plusStatus.processingAmount)}`;
+          cooldownTextEl.textContent = `Admin approval pending • Next Plus Deposit in ${formatRemainingCooldown(plusStatus.remainingMs)}`;
+        } else if (!plusStatus.canAdd && plusStatus.remainingMs > 0) {
+          addBtn.disabled = true;
+          addBtn.innerHTML = '<span>Locked (10d)</span>';
+          statusBox.classList.remove('hidden');
+          statusBadge.textContent = '10-Day Cooldown Active';
+          statusBadge.className =
+            'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
+          pendingAmtEl.textContent = plusStatus.latestRequest
+            ? `Last: +${formatINR(plusStatus.latestRequest.amount)}`
+            : '';
+          cooldownTextEl.textContent = `Next Plus Deposit option unlocks in ${formatRemainingCooldown(plusStatus.remainingMs)}`;
+        } else {
+          addBtn.disabled = false;
+          addBtn.innerHTML = '<span>+ Add</span>';
+          if (plusStatus.latestRequest && String(plusStatus.latestRequest.status || '').toLowerCase() === 'rejected') {
+            statusBox.classList.remove('hidden');
+            statusBadge.textContent = 'Last Request Rejected';
+            statusBadge.className =
+              'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/35';
+            pendingAmtEl.textContent = formatINR(plusStatus.latestRequest.amount);
+            cooldownTextEl.textContent = 'Tap + Add to submit a new Plus Deposit request.';
+          } else {
+            statusBox.classList.add('hidden');
+          }
+        }
+
         document.getElementById('accBonusAmount').textContent = formatINR(user.bonusAmount);
-        document.getElementById('accReferralCountText').textContent = `${lvl.invites} user(s) joined via your invite code`;
+        document.getElementById('accReferralCountText').textContent = `${lvl.invites} level-qualifying user(s) joined via your invite code`;
 
         document.getElementById('accErCoins').textContent = String(erCoinsVal);
         document.getElementById('accErCoinRupeeVal').textContent = `Value: ₹${coinValueInr.toFixed(2)} (at ₹${COIN_RATE_INR} / coin)`;
@@ -2182,8 +2860,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
         document.getElementById('accLevelTitle').textContent = `Level ${lvl.level}`;
         document.getElementById('accLevelRateBadge').textContent = `${lvl.ratePercent}% 24h Deposit ER Coin Rate`;
-        document.getElementById('accLevelProgressText').textContent = `${lvl.progressInLevel} / 10 Users to Level ${lvl.level + 1}`;
-        document.getElementById('accTotalInvitesSubtext').textContent = `Total Invite Code Joins: ${lvl.invites}`;
+        document.getElementById('accLevelProgressText').textContent = `${lvl.progressInLevel} / ${USERS_PER_LEVEL} Users to Level ${lvl.level + 1}`;
+        document.getElementById('accTotalInvitesSubtext').textContent = `Level Users Count: ${lvl.invites}`;
         document.getElementById('accLevelProgressBar').style.width = `${lvl.progressPercent}%`;
         document.getElementById('accNextTierRewardPreview').textContent = `Current 24h Yield: +${dailyCoins} ER Coins`;
 
@@ -2191,7 +2869,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
         const shareText = buildInviteShareMessage(user);
         document.getElementById('whatsappSharePreviewText').textContent =
-          `Invite Code: ${user.inviteCode} • ₹100 bonus per friend`;
+          `Invite Code: ${cleanInviteCode} • Link opens with code auto-filled`;
         document.getElementById('whatsappShareLinkBtn').setAttribute(
           'href',
           `https://wa.me/?text=${encodeURIComponent(shareText)}`
@@ -2297,24 +2975,72 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         });
       }
 
-      function deleteUserAccountAndReverseReferrals(targetUserId) {
-        const idx = state.users.findIndex((u) => u.id === targetUserId);
-        if (idx === -1) return;
+      function findReferrerForUser(user) {
+        if (!user) return null;
+        const usedCode = normalizeNumericInviteCode(user.usedInviteCode);
+        if (usedCode) {
+          return state.users.find((u) => u.id !== user.id && normalizeNumericInviteCode(u.inviteCode) === usedCode) || null;
+        }
+        if (user.referrerId) {
+          return state.users.find((u) => u.id === user.referrerId) || null;
+        }
+        return null;
+      }
 
-        const targetUser = state.users[idx];
+      /**
+       * Credits referrer bonus & 10% coins upon approval.
+       * Level count (referralCount) increases by +1 ONLY when the new user's deposit
+       * is >= 50% of the referrer's deposit balance; if < 50%, only bonus is granted
+       * and level user count stays untouched.
+       */
+      function creditReferrerForApprovedUser(user) {
+        if (!user || user.referralRewardCredited) {
+          return { referrer: null, levelAdded: false };
+        }
+        const referrer = findReferrerForUser(user);
+        if (!referrer) {
+          return { referrer: null, levelAdded: false };
+        }
+
+        referrer.bonusAmount = Number(((Number(referrer.bonusAmount) || 0) + REFERRAL_BONUS_INR).toFixed(2));
+        const depAmt = Number(user.depositAmount) || Number(user.paidAmount) || 0;
+        const tenPercentCoins = calcTenPercentCoinsFromDeposit(depAmt);
+        referrer.erCoins = Number(((Number(referrer.erCoins) || 0) + tenPercentCoins).toFixed(2));
+
+        const referrerDeposit = Number(referrer.depositAmount) || 0;
+        const qualifiesForLevel = depAmt >= referrerDeposit * 0.5;
+
+        if (qualifiesForLevel) {
+          referrer.referralCount = (Number(referrer.referralCount) || 0) + 1;
+          user.referralLevelCredited = true;
+        } else {
+          user.referralLevelCredited = false;
+        }
+
+        user.referralRewardCredited = true;
+        user.referrerId = referrer.id;
+        return { referrer, levelAdded: qualifiesForLevel };
+      }
+
+      function reverseReferrerForUser(targetUser) {
         let reversedBonusTotal = 0;
         let reversedCoinsTotal = 0;
+        let reversedLevelCount = 0;
         const referrerNames = [];
+
+        if (!targetUser || !targetUser.referralRewardCredited) {
+          return { reversedBonusTotal, reversedCoinsTotal, reversedLevelCount, referrerNames };
+        }
 
         const depositForCoins = Number(targetUser.depositAmount) || Number(targetUser.paidAmount) || 0;
         const tenPctCoins = calcTenPercentCoinsFromDeposit(depositForCoins);
+        const targetUsedCode = normalizeNumericInviteCode(targetUser.usedInviteCode);
+        const shouldRevertLevel = Boolean(targetUser.referralLevelCredited);
 
         state.users.forEach((candidate) => {
           if (candidate.id === targetUser.id) return;
           const matchedByCode =
-            targetUser.usedInviteCode &&
-            candidate.inviteCode &&
-            candidate.inviteCode.toUpperCase() === targetUser.usedInviteCode.toUpperCase();
+            targetUsedCode && normalizeNumericInviteCode(candidate.inviteCode) === targetUsedCode;
           const matchedById = targetUser.referrerId && candidate.id === targetUser.referrerId;
 
           if (matchedByCode || matchedById) {
@@ -2328,23 +3054,98 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             candidate.erCoins = Number((currentCoins - coinsDeduct).toFixed(2));
             reversedCoinsTotal = Number((reversedCoinsTotal + coinsDeduct).toFixed(2));
 
-            if (Number(candidate.referralCount) > 0) {
+            if (shouldRevertLevel && Number(candidate.referralCount) > 0) {
               candidate.referralCount = Number(candidate.referralCount) - 1;
+              reversedLevelCount += 1;
             }
             referrerNames.push(candidate.name || candidate.mobile);
           }
         });
+
+        targetUser.referralRewardCredited = false;
+        targetUser.referralLevelCredited = false;
+        return { reversedBonusTotal, reversedCoinsTotal, reversedLevelCount, referrerNames };
+      }
+
+      function approvePendingUser(targetUserId) {
+        const user = state.users.find((u) => u.id === targetUserId);
+        if (!user) return;
+        const prevStatus = getUserApprovalStatus(user);
+        if (prevStatus === 'approved') return;
+
+        user.status = 'approved';
+        user.depositTimestamp = Date.now();
+        user.claimedCycles = 0;
+
+        const { referrer: creditedReferrer, levelAdded } = creditReferrerForApprovedUser(user);
+        saveState();
+        renderAll();
+        if (!document.getElementById('adminModal').classList.contains('hidden')) {
+          renderAdminModal();
+        }
+
+        if (creditedReferrer) {
+          const refLabel = creditedReferrer.name || creditedReferrer.mobile;
+          if (levelAdded) {
+            showToast(
+              `Approved ${user.name || user.mobile}! Credited ₹${REFERRAL_BONUS_INR} bonus + 10% ER coins & +1 level user to ${refLabel}.`,
+              'success'
+            );
+          } else {
+            showToast(
+              `Approved ${user.name || user.mobile}! Credited ₹${REFERRAL_BONUS_INR} bonus to ${refLabel} (deposit <50% of referrer deposit, so level count unchanged).`,
+              'success'
+            );
+          }
+        } else {
+          showToast(`Approved ${user.name || user.mobile}! User can now Login.`, 'success');
+        }
+      }
+
+      function rejectPendingUser(targetUserId) {
+        const user = state.users.find((u) => u.id === targetUserId);
+        if (!user) return;
+
+        const wasApproved = getUserApprovalStatus(user) === 'approved';
+        if (wasApproved) {
+          reverseReferrerForUser(user);
+        }
+        user.status = 'rejected';
+
+        if (state.loggedInUserId === targetUserId) {
+          state.loggedInUserId = null;
+          state.currentView = 'auth';
+          state.authTab = 'login';
+        }
+
+        saveState();
+        renderAll();
+        if (!document.getElementById('adminModal').classList.contains('hidden')) {
+          renderAdminModal();
+        }
+        showToast(`Rejected registration for ${user.name || user.mobile}. Login blocked.`, 'warning');
+      }
+
+      function deleteUserAccountAndReverseReferrals(targetUserId) {
+        const idx = state.users.findIndex((u) => u.id === targetUserId);
+        if (idx === -1) return;
+
+        const targetUser = state.users[idx];
+        const { reversedBonusTotal, reversedCoinsTotal, referrerNames } = reverseReferrerForUser(targetUser);
 
         state.users.splice(idx, 1);
 
         if (state.loggedInUserId === targetUserId) {
           state.loggedInUserId = null;
           state.currentView = 'auth';
-          state.authTab = 'signin';
+          state.authTab = 'login';
         }
 
         saveState();
         renderAll();
+        if (!document.getElementById('adminModal').classList.contains('hidden')) {
+          renderAdminModal();
+        }
 
         if (referrerNames.length > 0) {
           showToast(
@@ -2361,16 +3162,50 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         tbody.innerHTML = '';
 
         if (state.users.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="11" class="py-6 px-3 text-center text-slate-500">No registered users found yet.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="12" class="py-6 px-3 text-center text-slate-500">No registered users found yet.</td></tr>`;
           return;
         }
 
         state.users.forEach((u) => {
           syncUser24hYield(u);
+          const status = getUserApprovalStatus(u);
           const walletTotal = getWalletBalance(u);
+
+          let statusBadgeHtml = '';
+          if (status === 'pending') {
+            statusBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-400/15 text-amber-300 border border-amber-400/35">Pending</span>`;
+          } else if (status === 'rejected') {
+            statusBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-rose-500/15 text-rose-300 border border-rose-500/40">Rejected</span>`;
+          } else {
+            statusBadgeHtml = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Approved</span>`;
+          }
+
+          const approveRejectHtml =
+            status !== 'approved'
+              ? `<button
+                  type="button"
+                  data-approve-user-id="${escapeHtml(u.id)}"
+                  class="approve-user-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 text-xs font-extrabold transition cursor-pointer"
+                >
+                  Approve
+                </button>
+                ${
+                  status !== 'rejected'
+                    ? `<button
+                        type="button"
+                        data-reject-user-id="${escapeHtml(u.id)}"
+                        class="reject-user-btn px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 text-xs font-extrabold transition cursor-pointer"
+                      >
+                        Reject
+                      </button>`
+                    : ''
+                }`
+              : '';
+
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-900/50';
           tr.innerHTML = `
+            <td class="py-3 px-2.5">${statusBadgeHtml}</td>
             <td class="py-3 px-2.5 font-bold text-white">${escapeHtml(u.name || 'Member')}</td>
             <td class="py-3 px-2.5 font-semibold text-slate-200 tabular-nums">+91 ${escapeHtml(u.mobile)}</td>
             <td class="py-3 px-2.5 font-mono text-amber-200">${escapeHtml(u.password)}</td>
@@ -2382,22 +3217,177 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             <td class="py-3 px-2.5 font-extrabold text-emerald-300 tabular-nums">${formatINR(walletTotal)}</td>
             <td class="py-3 px-2.5 text-slate-400">${escapeHtml(u.registeredAtStr || '-')}</td>
             <td class="py-3 px-2.5 text-right">
-              <button
-                type="button"
-                data-delete-user-id="${escapeHtml(u.id)}"
-                class="delete-user-btn px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition cursor-pointer"
-              >
-                Delete Account
-              </button>
+              <div class="inline-flex items-center justify-end gap-1.5">
+                ${approveRejectHtml}
+                <button
+                  type="button"
+                  data-delete-user-id="${escapeHtml(u.id)}"
+                  class="delete-user-btn px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
             </td>
           `;
           tbody.appendChild(tr);
         });
 
+        tbody.querySelectorAll('.approve-user-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            approvePendingUser(btn.getAttribute('data-approve-user-id'));
+          });
+        });
+
+        tbody.querySelectorAll('.reject-user-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            rejectPendingUser(btn.getAttribute('data-reject-user-id'));
+          });
+        });
+
         tbody.querySelectorAll('.delete-user-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const targetId = btn.getAttribute('data-delete-user-id');
-            deleteUserAccountAndReverseReferrals(targetId);
+            deleteUserAccountAndReverseReferrals(btn.getAttribute('data-delete-user-id'));
+          });
+        });
+      }
+
+      function renderAdminPlusDepositsPage() {
+        const listEl = document.getElementById('cpPlusDepositsList');
+        const allPlusReqs = getAllPlusDepositRequests();
+        listEl.innerHTML = '';
+
+        if (allPlusReqs.length === 0) {
+          listEl.innerHTML = `<div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-5 text-xs text-slate-400">No Plus Deposit requests submitted yet.</div>`;
+          return;
+        }
+
+        allPlusReqs.forEach((req) => {
+          const rawStatus = String(req.status || 'processing').toLowerCase();
+          let statusLabel = 'Processing';
+          let statusBadgeClass =
+            'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/35';
+
+          if (rawStatus === 'accepted') {
+            statusLabel = 'Accepted';
+            statusBadgeClass =
+              'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+          } else if (rawStatus === 'rejected') {
+            statusLabel = 'Rejected';
+            statusBadgeClass =
+              'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/40';
+          }
+
+          const isFinalized = rawStatus === 'accepted' || rawStatus === 'rejected';
+
+          const card = document.createElement('div');
+          card.className =
+            'rounded-2xl bg-slate-950/90 border border-amber-400/25 p-4 flex flex-wrap items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-white text-sm">${escapeHtml(req.userName)}</span>
+                <span class="text-xs text-slate-400 tabular-nums">(+91 ${escapeHtml(req.userMobile)})</span>
+                <span class="${statusBadgeClass}">${escapeHtml(statusLabel)}</span>
+              </div>
+              <div class="text-xs text-slate-400">
+                Current Deposit: <span class="text-slate-200 font-semibold tabular-nums">${formatINR(req.currentDeposit)}</span>
+                • UTR: <span class="font-mono text-emerald-300 font-bold tabular-nums">${escapeHtml(req.utrNumber)}</span>
+                • App: <span class="text-amber-300 font-semibold">${escapeHtml(getAppDisplayLabel(req.payApp || 'gpay'))}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                <span>Time: <span class="text-slate-300">${escapeHtml(req.dateStr)}</span></span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="font-display text-xl font-bold text-emerald-400 tabular-nums mr-1">
+                +${formatINR(req.amount)}
+              </div>
+              <button
+                type="button"
+                data-plus-id="${escapeHtml(req.id)}"
+                data-user-id="${escapeHtml(req.userId)}"
+                class="plus-accept-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                  isFinalized
+                    ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed'
+                    : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 cursor-pointer'
+                }"
+                ${isFinalized ? 'disabled' : ''}
+              >
+                Accept
+              </button>
+              <button
+                type="button"
+                data-plus-id="${escapeHtml(req.id)}"
+                data-user-id="${escapeHtml(req.userId)}"
+                class="plus-reject-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                  isFinalized
+                    ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed'
+                    : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 cursor-pointer'
+                }"
+                ${isFinalized ? 'disabled' : ''}
+              >
+                Reject
+              </button>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+
+        const handlePlusDecision = (plusId, userId, decision) => {
+          const targetUser = state.users.find((u) => u.id === userId);
+          if (!targetUser || !Array.isArray(targetUser.plusDepositRequests)) return;
+          const req = targetUser.plusDepositRequests.find((r) => r.id === plusId);
+          if (!req) return;
+
+          const curStatus = String(req.status || 'processing').toLowerCase();
+          if (curStatus === 'accepted' || curStatus === 'rejected') return;
+
+          if (decision === 'accept') {
+            syncUser24hYield(targetUser);
+            const addAmt = Number(req.amount) || 0;
+            targetUser.depositAmount = Number(((Number(targetUser.depositAmount) || 0) + addAmt).toFixed(2));
+            targetUser.paidAmount = Number(((Number(targetUser.paidAmount) || 0) + addAmt).toFixed(2));
+            req.status = 'accepted';
+            saveState();
+            renderAdminPlusDepositsPage();
+            renderAdminModal();
+            if (state.loggedInUserId === userId && state.currentView === 'account') {
+              renderAccountView();
+            }
+            showToast(
+              `Accepted! +${formatINR(addAmt)} added to ${targetUser.name || targetUser.mobile}'s deposit.`,
+              'success'
+            );
+          } else if (decision === 'reject') {
+            req.status = 'rejected';
+            const otherAccepted = (targetUser.plusDepositRequests || [])
+              .filter((r) => r.id !== plusId && String(r.status || '').toLowerCase() === 'accepted')
+              .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+            targetUser.lastPlusDepositTimestamp = otherAccepted.length > 0 ? Number(otherAccepted[0].timestamp) || 0 : 0;
+
+            saveState();
+            renderAdminPlusDepositsPage();
+            renderAdminModal();
+            if (state.loggedInUserId === userId && state.currentView === 'account') {
+              renderAccountView();
+            }
+            showToast(
+              `Rejected Plus Deposit of ${formatINR(req.amount)} for ${targetUser.name || targetUser.mobile}.`,
+              'warning'
+            );
+          }
+        };
+
+        listEl.querySelectorAll('.plus-accept-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            handlePlusDecision(btn.getAttribute('data-plus-id'), btn.getAttribute('data-user-id'), 'accept');
+          });
+        });
+
+        listEl.querySelectorAll('.plus-reject-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            handlePlusDecision(btn.getAttribute('data-plus-id'), btn.getAttribute('data-user-id'), 'reject');
           });
         });
       }
@@ -2549,21 +3539,50 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         const comm = getCommunityStats();
         const totalDeposit = getAllDepositTotal();
         const allWithdrawals = getAllWithdrawalNotifications();
+        const allPlusDeposits = getAllPlusDepositRequests();
+        const pendingUsersCount = state.users.filter((u) => getUserApprovalStatus(u) === 'pending').length;
+        const processingPlusCount = allPlusDeposits.filter(
+          (r) => String(r.status || 'processing').toLowerCase() === 'processing'
+        ).length;
 
         document.getElementById('cpAllUserStat').textContent = comm.currentLabel;
         document.getElementById('cpRegisteredUsersSub').textContent = `${state.users.length} Registered`;
         document.getElementById('cpAllDepositStat').textContent = formatINR(totalDeposit);
         document.getElementById('cpUserBoxCount').textContent = String(state.users.length);
+        document.getElementById('cpPendingUsersSub').textContent = `${pendingUsersCount} Pending Approval`;
+        document.getElementById('cpPlusDepositBoxCount').textContent = String(allPlusDeposits.length);
+        document.getElementById('cpPlusDepositPendingSub').textContent = `${processingPlusCount} Processing`;
         document.getElementById('cpWithdrawalNotifCount').textContent = String(allWithdrawals.length);
 
-        const { upiId, payeeName, customQrDataUrl } = state.adminSettings;
-        const upiInp = document.getElementById('adminUpiId');
-        upiInp.value = upiId;
-        upiInp.disabled = isUpiInputLocked;
+        const waInp = document.getElementById('adminWhatsappInput');
+        if (waInp) {
+          waInp.value = state.adminSettings.whatsappNumber || '';
+          waInp.disabled = whatsappLocked;
+        }
 
-        const previewUri = buildUpiUri(upiId, payeeName, 1000);
+        const { payeeName, customQrDataUrl } = state.adminSettings;
+        const upiMap = normalizeUpiByApp(state.adminSettings);
+
+        const gpayInp = document.getElementById('adminGpayUpiInput');
+        const phonepeInp = document.getElementById('adminPhonepeUpiInput');
+        const paytmInp = document.getElementById('adminPaytmUpiInput');
+
+        gpayInp.value = upiMap.gpay;
+        gpayInp.disabled = upiLockedState.gpay;
+
+        phonepeInp.value = upiMap.phonepe;
+        phonepeInp.disabled = upiLockedState.phonepe;
+
+        paytmInp.value = upiMap.paytm;
+        paytmInp.disabled = upiLockedState.paytm;
+
+        const previewUri = buildUpiUri(upiMap.gpay, payeeName, 1000);
         renderQrVisual(document.getElementById('adminQrPreviewBox'), previewUri, customQrDataUrl);
-        document.getElementById('adminPreviewUpiLabel').textContent = upiId;
+        document.getElementById('adminPreviewUpiLabel').innerHTML = `
+          <div>GPay: <span class="text-emerald-300">${escapeHtml(upiMap.gpay)}</span></div>
+          <div>PhonePe: <span class="text-purple-300">${escapeHtml(upiMap.phonepe)}</span></div>
+          <div>Paytm: <span class="text-sky-300">${escapeHtml(upiMap.paytm)}</span></div>
+        `;
 
         const creds = loadSupabaseCredentials();
         const urlInp = document.getElementById('sbProjectUrlInput');
@@ -2575,8 +3594,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           updateSupabaseBadge('Local Cache Only', 'amber');
         } else if (supabaseConnected) {
           updateSupabaseBadge('Supabase Connected', 'emerald');
-        } else {
-          updateSupabaseBadge('Supabase Ready', 'emerald');
         }
       }
 
@@ -2591,6 +3608,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         if (state.currentView === 'account') renderAccountView();
         if (state.currentView === 'wallet') renderWalletView();
         if (state.currentView === 'admin-users') renderAdminUsersPage();
+        if (state.currentView === 'admin-plus-deposits') renderAdminPlusDepositsPage();
         if (state.currentView === 'admin-withdrawals') renderAdminWithdrawalsPage();
       }
 
@@ -2617,7 +3635,8 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           openAurexPasswordModal('modal');
           return;
         }
-        isUpiInputLocked = true;
+        whatsappLocked = true;
+        upiLockedState = { gpay: true, phonepe: true, paytm: true };
         document.getElementById('adminModal').classList.remove('hidden');
         renderAdminModal();
       }
@@ -2632,7 +3651,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         });
 
         document.getElementById('tabRegisterBtn').addEventListener('click', () => setAuthTab('register'));
-        document.getElementById('tabSignInBtn').addEventListener('click', () => setAuthTab('signin'));
+        document.getElementById('tabLoginBtn').addEventListener('click', () => setAuthTab('login'));
 
         document.getElementById('toggleRegPassBtn').addEventListener('click', (e) => {
           const inp = document.getElementById('regPassword');
@@ -2641,6 +3660,17 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           e.target.textContent = hidden ? 'Hide' : 'Show';
         });
 
+        // Enforce numeric-only invite code typing
+        const regInviteInp = document.getElementById('regInvite');
+        if (regInviteInp) {
+          regInviteInp.addEventListener('input', () => {
+            const digitsOnly = normalizeNumericInviteCode(regInviteInp.value);
+            if (regInviteInp.value !== digitsOnly) {
+              regInviteInp.value = digitsOnly;
+            }
+          });
+        }
+
         document.querySelectorAll('.amt-chip').forEach((chip) => {
           chip.addEventListener('click', (ev) => {
             ev.preventDefault();
@@ -2648,36 +3678,106 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           });
         });
 
-        const regFormEl = document.getElementById('registerForm');
-        if (regFormEl) {
-          regFormEl.addEventListener('click', (ev) => {
-            const chip = ev.target && ev.target.closest ? ev.target.closest('.amt-chip') : null;
-            if (chip) {
-              ev.preventDefault();
-              applyQuickAmount(chip.getAttribute('data-amt'));
-            }
-          });
-        }
-
-        const backToRegDetailsBtn = document.getElementById('backToRegDetailsBtn');
-        if (backToRegDetailsBtn) {
-          backToRegDetailsBtn.addEventListener('click', () => {
-            const stepDetails = document.getElementById('reg-step-details');
-            const stepPayment = document.getElementById('reg-step-payment');
-            if (stepPayment) stepPayment.classList.add('hidden');
-            if (stepDetails) stepDetails.classList.remove('hidden');
-            setView('auth');
-            setAuthTab('register');
-          });
-        }
-
         document.getElementById('regAmount').addEventListener('input', updateRegisterPreview);
-        document.getElementById('backToAuthBtn').addEventListener('click', () => {
-          const stepDetails = document.getElementById('reg-step-details');
-          const stepPayment = document.getElementById('reg-step-payment');
-          if (stepPayment) stepPayment.classList.add('hidden');
-          if (stepDetails) stepDetails.classList.remove('hidden');
-          setView('auth');
+
+        document.getElementById('backFromPaymentBtn').addEventListener('click', () => {
+          if (state.pendingPlusDeposit) {
+            state.pendingPlusDeposit = null;
+            saveState();
+            setView('account');
+          } else {
+            setView('auth');
+          }
+        });
+
+        // Plus Deposit (+ Add) Modal Controls
+        document.getElementById('openPlusDepositBtn').addEventListener('click', () => {
+          const user = getLoggedInUser();
+          if (!user) return;
+          const plusStatus = getPlusDepositStatusForUser(user);
+          if (!plusStatus.canAdd) {
+            if (plusStatus.hasProcessing) {
+              showToast('Your Plus Deposit is currently Processing.', 'warning');
+            } else {
+              showToast(
+                `Next Plus Deposit option unlocks in ${formatRemainingCooldown(plusStatus.remainingMs)}.`,
+                'warning'
+              );
+            }
+            return;
+          }
+          document.getElementById('errPlusDepositAmt').classList.add('hidden');
+          document.getElementById('plusDepositAmtInput').value = '1000';
+          updatePlusDepositChips();
+          document.getElementById('plusDepositAmountModal').classList.remove('hidden');
+        });
+
+        document.getElementById('closePlusDepositModalBtn').addEventListener('click', () => {
+          document.getElementById('plusDepositAmountModal').classList.add('hidden');
+        });
+
+        document.querySelectorAll('.plus-amt-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            document.getElementById('plusDepositAmtInput').value = chip.getAttribute('data-plus-amt');
+            document.getElementById('errPlusDepositAmt').classList.add('hidden');
+            updatePlusDepositChips();
+          });
+        });
+
+        document.getElementById('plusDepositAmtInput').addEventListener('input', updatePlusDepositChips);
+
+        document.getElementById('plusDepositAmountForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const user = getLoggedInUser();
+          if (!user) return;
+          const plusStatus = getPlusDepositStatusForUser(user);
+          if (!plusStatus.canAdd) {
+            document.getElementById('plusDepositAmountModal').classList.add('hidden');
+            showToast('Plus Deposit is not available right now.', 'warning');
+            return;
+          }
+
+          const amt = Number(document.getElementById('plusDepositAmtInput').value);
+          const errEl = document.getElementById('errPlusDepositAmt');
+          errEl.classList.add('hidden');
+
+          if (!amt || amt < 500) {
+            errEl.textContent = 'Minimum Plus Deposit is ₹500.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          state.pendingPlusDeposit = {
+            userId: user.id,
+            amount: amt
+          };
+          state.pendingRegistration = null;
+          saveState();
+
+          document.getElementById('plusDepositAmountModal').classList.add('hidden');
+          setView('payment');
+        });
+
+        // Direct App Launch Buttons (Google Pay, PhonePe, Paytm)
+        document.querySelectorAll('.pay-app-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const appKey = btn.getAttribute('data-pay-app');
+            if (!['gpay', 'phonepe', 'paytm'].includes(appKey)) return;
+
+            state.selectedPaymentApp = appKey;
+            const appUpi = getUpiForApp(appKey);
+            state.adminSettings.upiId = appUpi;
+            saveState();
+            renderPaymentView();
+
+            const amt = state.pendingPlusDeposit
+              ? state.pendingPlusDeposit.amount
+              : state.pendingRegistration
+              ? state.pendingRegistration.amount
+              : 500;
+            launchUpiAppDirectly(appKey, appUpi, state.adminSettings.payeeName || 'AUREX ER', amt);
+          });
         });
 
         document.getElementById('headerWalletIconBtn').addEventListener('click', () => {
@@ -2694,7 +3794,6 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           setView('account');
         });
 
-        // Pencil icon to unlock editing saved bank details
         document.getElementById('editBankPencilBtn').addEventListener('click', () => {
           isBankFormLocked = false;
           renderWalletView();
@@ -2739,7 +3838,11 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           const target = pendingAdminTarget || 'modal';
           closeAurexPasswordModal();
 
-          if (target === 'admin-users' || target === 'admin-withdrawals') {
+          if (
+            target === 'admin-users' ||
+            target === 'admin-withdrawals' ||
+            target === 'admin-plus-deposits'
+          ) {
             setView(target);
           } else {
             openAdminModal();
@@ -2753,12 +3856,22 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           setView('admin-users');
         });
 
+        document.getElementById('cpOpenPlusDepositsPageBtn').addEventListener('click', () => {
+          closeAdminModal();
+          setView('admin-plus-deposits');
+        });
+
         document.getElementById('cpOpenWithdrawalsPageBtn').addEventListener('click', () => {
           closeAdminModal();
           setView('admin-withdrawals');
         });
 
         document.getElementById('backToControlPanelFromUsersBtn').addEventListener('click', () => {
+          setView(state.loggedInUserId ? 'account' : 'auth');
+          openAdminModal();
+        });
+
+        document.getElementById('backToControlPanelFromPlusDepositsBtn').addEventListener('click', () => {
           setView(state.loggedInUserId ? 'account' : 'auth');
           openAdminModal();
         });
@@ -2771,8 +3884,32 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         document.getElementById('copyShareMsgBtn').addEventListener('click', () => {
           const user = getLoggedInUser();
           if (user) {
-            copyToClipboard(buildInviteShareMessage(user), 'WhatsApp invite text copied');
+            copyToClipboard(buildInviteShareUrl(user), 'Invite link copied');
           }
+        });
+
+        // Admin WhatsApp Number Form
+        document.getElementById('adminWhatsappForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const raw = document.getElementById('adminWhatsappInput').value.trim();
+          const normalized = normalizeWhatsappPhone(raw);
+          if (!normalized || normalized.length < 10) {
+            showToast('Please enter a valid Admin WhatsApp number.', 'error');
+            return;
+          }
+          state.adminSettings.whatsappNumber = normalized;
+          whatsappLocked = true;
+          saveState();
+          renderAdminModal();
+          showToast(`Admin WhatsApp number saved: +${normalized}`, 'success');
+        });
+
+        document.getElementById('changeAdminWhatsappBtn').addEventListener('click', () => {
+          whatsappLocked = false;
+          renderAdminModal();
+          const inp = document.getElementById('adminWhatsappInput');
+          inp.focus();
+          inp.select();
         });
 
         // Registration Form Submit
@@ -2781,15 +3918,17 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           const name = document.getElementById('regName').value.trim();
           const mobileClean = document.getElementById('regMobile').value.replace(/\D/g, '');
           const password = document.getElementById('regPassword').value.trim();
-          const inviteCode = document.getElementById('regInvite').value.trim().toUpperCase();
+          const inviteRaw = document.getElementById('regInvite').value.trim();
+          const inviteCode = normalizeNumericInviteCode(inviteRaw);
           const amount = Number(document.getElementById('regAmount').value);
 
           const errN = document.getElementById('errName');
           const errM = document.getElementById('errMobile');
           const errP = document.getElementById('errPassword');
+          const errInv = document.getElementById('errInvite');
           const errA = document.getElementById('errAmount');
           const regErr = document.getElementById('reg-error');
-          [errN, errM, errP, errA, regErr].forEach((el) => {
+          [errN, errM, errP, errInv, errA, regErr].forEach((el) => {
             if (el) {
               el.classList.add('hidden');
               el.textContent = '';
@@ -2808,7 +3947,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             errM.classList.remove('hidden');
             errorMessages.push('Valid 10-digit Mobile Number is required.');
           } else if (state.users.some((u) => u.mobile === mobileClean)) {
-            errM.textContent = 'This mobile number is already registered. Please Sign In.';
+            errM.textContent = 'This mobile number is already registered. Please Login.';
             errM.classList.remove('hidden');
             errorMessages.push('Mobile number already registered.');
           }
@@ -2817,6 +3956,12 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             errP.textContent = 'Password must be at least 4 characters.';
             errP.classList.remove('hidden');
             errorMessages.push('Password must be at least 4 characters.');
+          }
+
+          if (inviteRaw && !/^\d+$/.test(inviteRaw)) {
+            errInv.textContent = 'Invite code must contain numbers only.';
+            errInv.classList.remove('hidden');
+            errorMessages.push('Invite code must be numeric only.');
           }
 
           if (!amount || amount < 500) {
@@ -2840,48 +3985,35 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             inviteCode,
             amount
           };
+          state.pendingPlusDeposit = null;
           saveState();
-
-          const stepDetails = document.getElementById('reg-step-details');
-          const stepPayment = document.getElementById('reg-step-payment');
-          if (stepDetails) stepDetails.classList.add('hidden');
-          if (stepPayment) stepPayment.classList.remove('hidden');
-
           setView('payment');
         });
 
         document.getElementById('copyUpiBtn').addEventListener('click', () => {
-          copyToClipboard(state.adminSettings.upiId, 'UPI ID copied');
+          const selectedApp = ['gpay', 'phonepe', 'paytm'].includes(state.selectedPaymentApp)
+            ? state.selectedPaymentApp
+            : 'gpay';
+          const upi = getUpiForApp(selectedApp);
+          copyToClipboard(upi, `${getAppDisplayLabel(selectedApp)} UPI ID copied`);
         });
 
-        document.getElementById('quickPaidSimBtn').addEventListener('click', () => {
-          const utr = '4331' + Math.floor(10000000 + Math.random() * 89999999);
-          document.getElementById('utrInput').value = utr;
-          document.getElementById('errUtr').classList.add('hidden');
-          showToast(`Sample 12-digit UTR ${utr} filled.`, 'info');
-        });
-
-        // UTR Submit -> Creates User & credits referrer ₹100 bonus + 10% deposit in ER coins -> Redirects to Sign In
+        // UTR WhatsApp Verification Submit (Handles BOTH Initial Registration & Plus Deposit Top-Up)
         document.getElementById('utrForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          const utr = document.getElementById('utrInput').value.trim();
+          const utrRaw = document.getElementById('utrInput').value.trim();
           const errUtr = document.getElementById('errUtr');
           errUtr.classList.add('hidden');
 
-          if (!/^\d{12}$/.test(utr) && utr.length < 8) {
-            errUtr.textContent = 'Please enter a valid 12-digit UTR number.';
+          const utrCheck = validateStrictUtr(utrRaw);
+          if (!utrCheck.valid) {
+            errUtr.textContent = utrCheck.reason;
             errUtr.classList.remove('hidden');
             return;
           }
 
-          const pending = state.pendingRegistration;
-          if (!pending) {
-            setView('auth');
-            return;
-          }
-
           const now = Date.now();
-          const registeredAtStr = new Date(now).toLocaleString([], {
+          const dateStr = new Date(now).toLocaleString([], {
             day: '2-digit',
             month: 'short',
             year: 'numeric',
@@ -2890,19 +4022,77 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             second: '2-digit'
           });
 
-          const referrer = pending.inviteCode
-            ? state.users.find((u) => u.inviteCode.toUpperCase() === pending.inviteCode.toUpperCase())
+          // CASE A: PLUS DEPOSIT TOP-UP SUBMISSION
+          if (state.pendingPlusDeposit) {
+            const targetUser = state.users.find((u) => u.id === state.pendingPlusDeposit.userId);
+            const topupAmt = Number(state.pendingPlusDeposit.amount) || 0;
+            state.pendingPlusDeposit = null;
+
+            if (!targetUser || topupAmt < 500) {
+              setView('account');
+              return;
+            }
+
+            if (!Array.isArray(targetUser.plusDepositRequests)) {
+              targetUser.plusDepositRequests = [];
+            }
+
+            targetUser.plusDepositRequests.unshift({
+              id: 'plus-' + now,
+              amount: topupAmt,
+              utrNumber: utrCheck.utr,
+              payApp: state.selectedPaymentApp || 'gpay',
+              status: 'processing',
+              timestamp: now,
+              dateStr
+            });
+            targetUser.lastPlusDepositTimestamp = now;
+
+            openAdminWhatsappVerification({
+              name: targetUser.name || 'Member',
+              mobile: targetUser.mobile,
+              password: targetUser.password,
+              inviteCode: targetUser.usedInviteCode || 'None',
+              amount: topupAmt,
+              utrNumber: utrCheck.utr,
+              requestType: 'Plus Deposit Top-Up'
+            });
+
+            document.getElementById('utrInput').value = '';
+            saveState();
+
+            setView('account');
+            showToast(
+              `WhatsApp verification sent! Plus Deposit of ${formatINR(topupAmt)} is now Processing.`,
+              'info'
+            );
+            return;
+          }
+
+          // CASE B: INITIAL REGISTRATION SUBMISSION
+          const pending = state.pendingRegistration;
+          if (!pending) {
+            setView('auth');
+            return;
+          }
+
+          const cleanUsedCode = normalizeNumericInviteCode(pending.inviteCode);
+          const referrer = cleanUsedCode
+            ? state.users.find((u) => normalizeNumericInviteCode(u.inviteCode) === cleanUsedCode)
             : null;
 
           const newUser = {
             id: generateUserId(),
+            status: 'pending',
             name: pending.name || 'Member',
             mobile: pending.mobile,
             password: pending.password,
-            inviteCode: generateInviteCode(pending.mobile),
-            usedInviteCode: pending.inviteCode || '',
+            inviteCode: generateNumericInviteCode(pending.mobile),
+            usedInviteCode: cleanUsedCode,
             referrerId: referrer ? referrer.id : null,
-            utrNumber: utr,
+            referralRewardCredited: false,
+            referralLevelCredited: false,
+            utrNumber: utrCheck.utr,
             paidAmount: pending.amount,
             depositAmount: pending.amount,
             bonusAmount: 0,
@@ -2910,18 +4100,23 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
             erCoins: 0,
             walletBalance: 0,
             depositTimestamp: now,
-            registeredAtStr,
+            registeredAtStr: dateStr,
             claimedCycles: 0,
+            lastPlusDepositTimestamp: 0,
+            plusDepositRequests: [],
             bankDetails: null,
             withdrawals: []
           };
 
-          if (referrer) {
-            referrer.bonusAmount = (Number(referrer.bonusAmount) || 0) + REFERRAL_BONUS_INR;
-            referrer.referralCount = (Number(referrer.referralCount) || 0) + 1;
-            const tenPercentCoins = calcTenPercentCoinsFromDeposit(pending.amount);
-            referrer.erCoins = Number(((Number(referrer.erCoins) || 0) + tenPercentCoins).toFixed(2));
-          }
+          openAdminWhatsappVerification({
+            name: newUser.name,
+            mobile: newUser.mobile,
+            password: newUser.password,
+            inviteCode: cleanUsedCode || 'None',
+            amount: newUser.paidAmount,
+            utrNumber: utrCheck.utr,
+            requestType: 'New Registration'
+          });
 
           state.users.unshift(newUser);
           state.pendingRegistration = null;
@@ -2930,23 +4125,39 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
           document.getElementById('loginId').value = newUser.mobile;
           document.getElementById('loginPassword').value = '';
-          state.authTab = 'signin';
+          state.authTab = 'login';
           setView('auth');
-          showToast('UTR verified & saved! Please Sign In with your mobile number and password.', 'success');
+          showToast(
+            'WhatsApp verification opened! Enter your mobile & password on Login to check status.',
+            'info'
+          );
         });
 
-        // Sign In
-        document.getElementById('signinForm').addEventListener('submit', (e) => {
+        // Login Form Submit
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const mobileDigits = document.getElementById('loginId').value.replace(/\D/g, '');
           const passRaw = document.getElementById('loginPassword').value.trim();
-          const errSignin = document.getElementById('errSignin');
-          errSignin.classList.add('hidden');
+          const errLogin = document.getElementById('errLogin');
+          errLogin.classList.add('hidden');
 
           const user = state.users.find((u) => u.mobile === mobileDigits && u.password === passRaw);
           if (!user) {
-            errSignin.textContent = 'Invalid Mobile Number or Password.';
-            errSignin.classList.remove('hidden');
+            errLogin.textContent = 'Invalid Mobile Number or Password.';
+            errLogin.classList.remove('hidden');
+            return;
+          }
+
+          const status = getUserApprovalStatus(user);
+          if (status === 'pending') {
+            errLogin.textContent = 'Processing your account';
+            errLogin.classList.remove('hidden');
+            return;
+          }
+
+          if (status === 'rejected') {
+            errLogin.textContent = 'Processing your account';
+            errLogin.classList.remove('hidden');
             return;
           }
 
@@ -2958,18 +4169,23 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
         // Logout
         document.getElementById('logoutBtn').addEventListener('click', () => {
           state.loggedInUserId = null;
-          state.authTab = 'signin';
+          state.authTab = 'login';
           saveState();
           setView('auth');
-          showToast('Signed out safely.', 'info');
+          showToast('Logged out safely.', 'info');
         });
 
         document.getElementById('copyInviteBtn').addEventListener('click', () => {
           const user = getLoggedInUser();
-          if (user) copyToClipboard(user.inviteCode, 'Invite code copied');
+          if (user) {
+            copyToClipboard(
+              normalizeNumericInviteCode(user.inviteCode) || generateNumericInviteCode(user.mobile),
+              'Invite code copied'
+            );
+          }
         });
 
-        // Coin Exchange: converts all current ER Coins (1 coin = ₹5) into Wallet Balance & sets ER Coin to 0
+        // Coin Exchange
         document.getElementById('coinExchangeBtn').addEventListener('click', () => {
           const user = getLoggedInUser();
           if (!user) return;
@@ -2993,7 +4209,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           );
         });
 
-        // Save Bank Details Permanently & Lock with Edit Pencil
+        // Save Bank Details
         document.getElementById('bankDetailsForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const user = getLoggedInUser();
@@ -3041,7 +4257,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           showToast('Bank details saved!', 'success');
         });
 
-        // Withdrawal Form (Must be strictly > ₹200 using saved Bank Details)
+        // Withdrawal Form
         document.getElementById('withdrawalForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const user = getLoggedInUser();
@@ -3060,7 +4276,7 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           }
 
           if (!amt || amt <= MIN_WITHDRAWAL_EXCLUSIVE) {
-            errEl.textContent = 'Withdrawal amount ₹200 se jyada (> ₹200) hona chahiye.';
+            errEl.textContent = 'Withdrawal amount must be greater than ₹200.';
             errEl.classList.remove('hidden');
             return;
           }
@@ -3097,53 +4313,64 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
           showToast(`Withdrawal request of ${formatINR(amt)} submitted! Status: Pending.`, 'info');
         });
 
-        // Control Panel UPI Save & Change
-        document.getElementById('adminUpiForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const upiVal = document.getElementById('adminUpiId').value.trim();
-          if (!upiVal) {
-            showToast('Please enter a UPI ID or number.', 'error');
-            return;
-          }
-          state.adminSettings.upiId = upiVal;
-          isUpiInputLocked = true;
-          saveState();
-          renderAdminModal();
-          if (state.currentView === 'payment') renderPaymentView();
-          showToast('UPI ID saved!', 'success');
-        });
-
-        document.getElementById('changeUpiBtn').addEventListener('click', () => {
-          isUpiInputLocked = false;
-          renderAdminModal();
-          const inp = document.getElementById('adminUpiId');
-          inp.focus();
-          inp.select();
-        });
-
-        // Control Panel QR Code Upload
-        document.getElementById('adminQrUpload').addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = function (evt) {
-            state.adminSettings.customQrDataUrl = evt.target.result;
+        // Control Panel Separate UPI Forms (GPay, PhonePe, Paytm)
+        function bindAppUpiSaver(formId, inputId, changeBtnId, appKey) {
+          document.getElementById(formId).addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = document.getElementById(inputId).value.trim();
+            if (!val) {
+              showToast(`Please enter ${getAppDisplayLabel(appKey)} UPI ID.`, 'error');
+              return;
+            }
+            state.adminSettings.upiByApp = normalizeUpiByApp(state.adminSettings);
+            state.adminSettings.upiByApp[appKey] = val;
+            if (appKey === 'gpay') {
+              state.adminSettings.upiId = val;
+            }
+            upiLockedState[appKey] = true;
             saveState();
             renderAdminModal();
             if (state.currentView === 'payment') renderPaymentView();
-            showToast('QR code uploaded!', 'success');
-          };
-          reader.readAsDataURL(file);
+            showToast(`${getAppDisplayLabel(appKey)} UPI ID saved!`, 'success');
+          });
+
+          document.getElementById(changeBtnId).addEventListener('click', () => {
+            upiLockedState[appKey] = false;
+            renderAdminModal();
+            const inp = document.getElementById(inputId);
+            inp.focus();
+            inp.select();
+          });
+        }
+
+        bindAppUpiSaver('adminGpayUpiForm', 'adminGpayUpiInput', 'changeGpayUpiBtn', 'gpay');
+        bindAppUpiSaver('adminPhonepeUpiForm', 'adminPhonepeUpiInput', 'changePhonepeUpiBtn', 'phonepe');
+        bindAppUpiSaver('adminPaytmUpiForm', 'adminPaytmUpiInput', 'changePaytmUpiBtn', 'paytm');
+
+        // Single QR Upload
+        document.getElementById('adminQrUpload').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const compressed = await compressImageFileToDataUrl(file, 720, 0.85);
+            state.adminSettings.customQrDataUrl = compressed;
+            saveState();
+            renderAdminModal();
+            if (state.currentView === 'payment') renderPaymentView();
+            showToast('Single QR code uploaded & saved!', 'success');
+          } catch (err) {
+            showToast('Invalid QR image file.', 'error');
+          }
         });
 
-        // Control Panel Supabase Credentials Save & Connect
+        // Supabase Config
         document.getElementById('supabaseConfigForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const urlVal = document.getElementById('sbProjectUrlInput').value.trim();
           const keyVal = document.getElementById('sbAnonKeyInput').value.trim();
 
           if (!urlVal || !keyVal) {
-            showToast('Please enter both Supabase Project URL and API Key.', 'warning');
+            showToast('Please enter both Supabase Project URL and Anon Key.', 'warning');
             return;
           }
 
@@ -3179,6 +4406,23 @@ on public.aurex_protocol for all using (true) with check (true);</pre>
 
       document.addEventListener('DOMContentLoaded', () => {
         bindEvents();
+
+        const sharedInviteCode = getSharedInviteCodeFromUrl();
+        if (sharedInviteCode) {
+          const regInviteEl = document.getElementById('regInvite');
+          const badgeEl = document.getElementById('autoInviteAppliedBadge');
+          if (regInviteEl) {
+            regInviteEl.value = sharedInviteCode;
+          }
+          if (badgeEl) {
+            badgeEl.classList.remove('hidden');
+          }
+          if (!state.loggedInUserId) {
+            state.currentView = 'auth';
+            state.authTab = 'register';
+          }
+        }
+
         renderAll();
         initSupabaseClient();
         if (supabaseClient) {
